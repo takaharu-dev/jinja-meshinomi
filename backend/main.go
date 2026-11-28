@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"io/fs"
 	"log"
@@ -19,16 +20,34 @@ func main() {
 	// STATIC_DIR を指定すると、ビルド済みのフロント（frontend/dist）も配信する
 	staticDir := os.Getenv("STATIC_DIR")
 
+	// DB_HOST を指定すると、管理画面が書き込んだ DB（TiDB Cloud）につなぐ（db.go）
+	if cfg, ok := dbConfigFromEnv(); ok {
+		db, err := openDB(cfg)
+		if err != nil {
+			log.Fatal(err)
+		}
+		appDB = db
+		log.Printf("db: %s:%s/%s (tls=%t)", cfg.Host, cfg.Port, cfg.Name, cfg.TLS)
+	}
+
 	srv := &http.Server{Addr: ":" + port, Handler: newMux(staticDir)}
 	log.Printf("jinja-meshinomi listening on :%s", port)
 	log.Fatal(srv.ListenAndServe())
 }
 
+// appDB は管理画面と共有する DB。DB_HOST が空なら nil
+var appDB *sql.DB
+
 func newMux(staticDir string) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		// commit：GitHub Actions（rebuild-frontend.yml）が「本番の backend がこのコミットになったか」を確かめるのに使う（Vercel 以外では空）
-		writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "commit": os.Getenv("VERCEL_GIT_COMMIT_SHA")})
+		// db：off（DB の設定なし）/ ok / error
+		writeJSON(w, http.StatusOK, map[string]string{
+			"status": "ok",
+			"commit": os.Getenv("VERCEL_GIT_COMMIT_SHA"),
+			"db":     dbStatus(r.Context(), appDB),
+		})
 	})
 	mux.HandleFunc("GET /api/top", handleTop)
 	mux.HandleFunc("GET /api/shrines", handleShrines)
