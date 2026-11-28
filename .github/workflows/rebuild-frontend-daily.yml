@@ -16,8 +16,10 @@ on:
 permissions:
   contents: read
 
+# rebuild-frontend.yml とは別のグループにする。あちらは Vercel のステータスが変わるたびに動き、
+# 同じグループの実行を取り消す（cancel-in-progress）ので、同じグループだとこちらが取り消されてしまう
 concurrency:
-  group: rebuild-frontend
+  group: rebuild-frontend-daily
   cancel-in-progress: false
 
 jobs:
