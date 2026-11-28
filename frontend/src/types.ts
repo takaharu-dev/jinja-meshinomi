@@ -1,6 +1,9 @@
 // backend の JSON と対応
 export type Option = { slug: string; label: string; icon?: string };
 
+/** 写真（url は Cloudflare R2 の公開 URL、alt は説明） */
+export type Photo = { url: string; alt: string };
+
 // ---------- TOP（backend/top.go） ----------
 export type ShrineCard = {
   id: string;
@@ -9,6 +12,8 @@ export type ShrineCard = {
   area: string;
   access: string;
   afterVisit: string;
+  /** メイン写真。写真がまだなければない */
+  image?: Photo;
 };
 
 export type Feature = { id: string; title: string; summary: string };
@@ -40,6 +45,8 @@ export type ShrineItem = {
   catch: string;
   afterVisit: string;
   goshuin: boolean;
+  /** メイン写真。写真がまだなければない */
+  image?: Photo;
 };
 
 export type FilterOption = { slug: string; label: string; count: number; selected: boolean };
@@ -74,6 +81,8 @@ export type ShrineDetail = {
   address: string;
   mainPhoto: string;
   thumbs: string[];
+  /** 写真（先頭がメイン写真）。空なら mainPhoto・thumbs の仮の枠を出す */
+  images?: Photo[];
   days: string[];
   info: InfoRow[];
   shops: Shop[];
@@ -102,6 +111,8 @@ export type FeatureDetail = Feature & {
 export type VisitLogDetail = VisitLog & {
   body: string[];
   photos: string[];
+  /** 写真（先頭がメイン写真）。空なら photos の仮の枠を出す */
+  images?: Photo[];
   shop: Shop;
   others: VisitLog[];
 };

@@ -15,6 +15,7 @@ type logDef struct {
 	Title  string
 	Shop   Shop
 	Body   []string
+	Photos []Photo // 写真（DB から読んだときだけ）
 
 	Unlisted bool // true にすると sitemap.xml に載せない（未完成のページ用）
 }
@@ -46,7 +47,8 @@ type VisitLog struct {
 type VisitLogDetail struct {
 	VisitLog
 	Body   []string   `json:"body"`
-	Photos []string   `json:"photos"`
+	Photos []string   `json:"photos"` // 写真がまだないときの仮の枠の説明
+	Images []Photo    `json:"images"` // 写真。空なら photos の仮の枠を出す
 	Shop   Shop       `json:"shop"`
 	Others []VisitLog `json:"others"`
 }
@@ -89,6 +91,10 @@ func handleLog(w http.ResponseWriter, r *http.Request) {
 	if len(body) == 0 {
 		body = placeholderBody
 	}
+	images := d.Photos
+	if images == nil {
+		images = []Photo{}
+	}
 	others := []VisitLog{}
 	for _, o := range recentLogs(len(logDefs)) {
 		if o.ID != d.ID {
@@ -99,6 +105,7 @@ func handleLog(w http.ResponseWriter, r *http.Request) {
 		VisitLog: d.summary(),
 		Body:     body,
 		Photos:   []string{"境内", "お店", "料理", "お酒"},
+		Images:   images,
 		Shop:     d.Shop,
 		Others:   others,
 	})

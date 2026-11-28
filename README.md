@@ -6,7 +6,7 @@
 | ディレクトリ | 内容 |
 | --- | --- |
 | `frontend/` | React + TypeScript（Vite） |
-| `backend/` | Go（標準ライブラリのみ）の API サーバー |
+| `backend/` | Go の API サーバー（標準ライブラリ＋MySQL ドライバ）。データは管理画面（[jinja-meshinomi-admin](https://github.com/takaharu-dev/jinja-meshinomi-admin)）と共有する DB から読む |
 
 ## 起動
 
@@ -26,7 +26,7 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 
 | メソッド | パス | 内容 |
 | --- | --- | --- |
-| GET | `/api/health` | 死活確認 |
+| GET | `/api/health` | 死活確認。`db` は DB の状態（`off`：設定なし / `ok` / `error`） |
 | GET | `/api/top` | TOPページ用データ（悩み・人気の神社・特集・エリア・参拝記録） |
 | GET | `/api/shrines` | 神社一覧。`worry` / `area` / `k`（複数可）/ `q` / `station` / `sort=new\|popular\|near` / `id`（複数可）で絞り込み・並び替え。各チップを押したときの件数も返す |
 | GET | `/api/areas` | エリアのグループと、エリアごとの神社の件数 |
@@ -60,6 +60,39 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 
 ```sh
 make test
+```
+
+DB を読む部分のテストは、MySQL 互換の DB を指定したときだけ動きます。`backend/testdata/schema.sql` に管理画面と同じ形のテーブルを作って確かめます（管理画面でテーブルを変えたら、ここも合わせます）。
+
+```sh
+cd backend && TEST_DB_DSN='root@tcp(127.0.0.1:3306)/' go test ./...
+```
+
+## DB
+
+データは管理画面（[takaharu-dev/jinja-meshinomi-admin](https://github.com/takaharu-dev/jinja-meshinomi-admin)）が TiDB Cloud（MySQL 互換）に書き込み、この API は同じ DB を**読むだけ**です。テーブルの定義は管理画面のリポジトリが持っています。
+
+接続情報は環境変数で渡します。`DB_HOST` が空なら DB は使わず、`backend/data.go` などに書いた値を返します（ローカル開発・テストはこのまま動きます）。
+
+- DB を使うときは、公開中（`is_published`）のデータをまとめて読み、1分ごとに読み直します（`backend/catalog.go`）。管理画面で直した内容は、長くても1分で API に出ます
+- DB に一度もつながらないうちは、仮のデータを出さないよう `/api/*` は 503 を返します。一度読めたあとに DB が落ちたときは、最後に読めたデータを返し続けます
+- 神社の悩みは、管理画面で「メイン」にした1つを使います（悩みが複数あっても絞り込みはメインだけ）
+- 写真は `photos.path` に `IMAGE_BASE_URL` を付けた URL で返します（神社・参拝記録の `images`、一覧・TOP の `image`）。写真がまだなければ、これまでどおり仮の枠を出します
+
+| 環境変数 | 内容 |
+| --- | --- |
+| `DB_HOST` | DB のホスト。空なら DB を使わない |
+| `DB_PORT` | ポート（既定 `4000`。TiDB Cloud の値） |
+| `DB_USER` / `DB_PASSWORD` | 読み取り専用のユーザー（`SELECT` だけ許可） |
+| `DB_NAME` | データベース名（既定 `jinja_meshinomi`） |
+| `DB_TLS` | `false` で TLS を使わない（ローカルの MySQL 用）。TiDB Cloud は TLS 必須なので指定しない |
+| `IMAGE_BASE_URL` | 写真を配信するドメイン（既定 `https://img.jinja-meshinomi.com`。Cloudflare R2） |
+
+管理画面の Sail の MySQL につなぐ例：
+
+```sh
+cd backend && DB_HOST=127.0.0.1 DB_PORT=3306 DB_USER=sail DB_PASSWORD=password DB_TLS=false go run .
+curl localhost:8080/api/health   # {"db":"ok", ...}
 ```
 
 ## ページの書き出し（プリレンダリング）

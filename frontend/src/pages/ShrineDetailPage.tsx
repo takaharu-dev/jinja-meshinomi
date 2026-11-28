@@ -106,12 +106,27 @@ function Detail({ d }: { d: ShrineDetail }) {
       <div className="container dbody">
         <div className="dmain">
           <div className="gal">
-            <Placeholder label={d.mainPhoto} className="gal__big" />
-            <div className="gal__th">
-              {d.thumbs.map((t) => (
-                <Placeholder key={t} label={t} />
-              ))}
-            </div>
+            {d.images && d.images.length > 0 ? (
+              <>
+                <Placeholder photo={d.images[0]} className="gal__big" priority />
+                {d.images.length > 1 && (
+                  <div className="gal__th">
+                    {d.images.slice(1, 6).map((p) => (
+                      <Placeholder key={p.url} photo={p} />
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <Placeholder label={d.mainPhoto} className="gal__big" />
+                <div className="gal__th">
+                  {d.thumbs.map((t) => (
+                    <Placeholder key={t} label={t} />
+                  ))}
+                </div>
+              </>
+            )}
           </div>
 
           {d.days.length > 0 && (

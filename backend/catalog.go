@@ -1,0 +1,535 @@
+package main
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"net/url"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+)
+
+// 管理画面（takaharu-dev/jinja-meshinomi-admin）の DB から、API が使うデータをまとめて読む。
+//
+// 読んだデータは data.go・features.go・logs.go などの変数（shrines・featureDefs・logDefs など）を
+// 丸ごと置き換える。各 API はこれまでどおりその変数を使うので、返す JSON の形は変わらない。
+// テーブルの定義とルールは管理画面のリポジトリの README（「テーブル」「DB を共有する構成」）を参照。
+
+// catalogTTL は DB から読み直す間隔。管理画面で直したデータは、長くてもこの時間で API に出る
+const catalogTTL = time.Minute
+
+const defaultImageBaseURL = "https://img.jinja-meshinomi.com"
+
+// imageBaseURL は写真を配信するドメイン（Cloudflare R2 のカスタムドメイン）
+func imageBaseURL() string {
+	return strings.TrimRight(envOr("IMAGE_BASE_URL", defaultImageBaseURL), "/")
+}
+
+// photoURL は DB の photos.path（例：photos/abc.jpg）から公開 URL を作る
+func photoURL(base, path string) string {
+	u, err := url.JoinPath(base, strings.TrimLeft(path, "/"))
+	if err != nil {
+		return base + "/" + strings.TrimLeft(path, "/")
+	}
+	return u
+}
+
+// catalog は DB から読んだデータ一式
+type catalog struct {
+	worries     []Option
+	worryDays   map[string][]string
+	areas       []Option
+	areaGroups  []areaGroupDef
+	shrines     []Shrine
+	featureDefs []featureDef
+	logDefs     []logDef
+}
+
+// apply は読んだデータで API の変数を置き換える（呼ぶ側でロックを取る）
+func (c *catalog) apply() {
+	worries = c.worries
+	worryDays = c.worryDays
+	areas = c.areas
+	areaGroups = c.areaGroups
+	shrines = c.shrines
+	featureDefs = c.featureDefs
+	logDefs = c.logDefs
+	topData = buildTopData()
+}
+
+// shopRow は shops の1行
+type shopRow struct {
+	Shop
+	hasSake bool
+	solo    bool
+}
+
+// loadCatalog は公開中（is_published）のデータだけを読む
+func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
+	c := &catalog{worryDays: map[string][]string{}}
+	base := imageBaseURL()
+
+	// 悩み
+	worryRows, err := db.QueryContext(ctx, `SELECT slug, label, icon FROM worries ORDER BY sort_order, id`)
+	if err != nil {
+		return nil, fmt.Errorf("worries: %w", err)
+	}
+	if err := scanAll(worryRows, func() error {
+		var o Option
+		if err := worryRows.Scan(&o.Slug, &o.Label, &o.Icon); err != nil {
+			return err
+		}
+		c.worries = append(c.worries, o)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("worries: %w", err)
+	}
+
+	// こんな日に行きたい（悩みごとの文章）
+	sceneRows, err := db.QueryContext(ctx, `
+		SELECT w.slug, s.text FROM worry_scenes s JOIN worries w ON w.id = s.worry_id
+		ORDER BY s.worry_id, s.sort_order, s.id`)
+	if err != nil {
+		return nil, fmt.Errorf("worry_scenes: %w", err)
+	}
+	if err := scanAll(sceneRows, func() error {
+		var slug, text string
+		if err := sceneRows.Scan(&slug, &text); err != nil {
+			return err
+		}
+		c.worryDays[slug] = append(c.worryDays[slug], text)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("worry_scenes: %w", err)
+	}
+
+	// エリアとエリアグループ（グループの順 → グループ内の順）
+	areaRows, err := db.QueryContext(ctx, `
+		SELECT a.slug, a.label, g.name FROM areas a JOIN area_groups g ON g.id = a.area_group_id
+		ORDER BY g.sort_order, g.id, a.sort_order, a.id`)
+	if err != nil {
+		return nil, fmt.Errorf("areas: %w", err)
+	}
+	if err := scanAll(areaRows, func() error {
+		var o Option
+		var group string
+		if err := areaRows.Scan(&o.Slug, &o.Label, &group); err != nil {
+			return err
+		}
+		c.areas = append(c.areas, o)
+		if n := len(c.areaGroups); n == 0 || c.areaGroups[n-1].Name != group {
+			c.areaGroups = append(c.areaGroups, areaGroupDef{Name: group})
+		}
+		g := &c.areaGroups[len(c.areaGroups)-1]
+		g.Areas = append(g.Areas, o.Slug)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("areas: %w", err)
+	}
+
+	// 神社（新着順）
+	shrineRows, err := db.QueryContext(ctx, `
+		SELECT s.id, s.slug, s.name, s.kana, a.slug, s.catch, s.benefit, s.address,
+		       COALESCE(s.highlight, ''), s.after_visit, s.popularity, s.has_goshuin
+		FROM shrines s JOIN areas a ON a.id = s.area_id
+		WHERE s.is_published
+		ORDER BY s.created_at DESC, s.id DESC`)
+	if err != nil {
+		return nil, fmt.Errorf("shrines: %w", err)
+	}
+	shrineIndex := map[int64]int{} // shrines.id → c.shrines の位置
+	if err := scanAll(shrineRows, func() error {
+		var id int64
+		var s Shrine
+		var goshuin bool
+		if err := shrineRows.Scan(&id, &s.ID, &s.Name, &s.Kana, &s.Area, &s.Catch, &s.Benefit, &s.Address,
+			&s.Highlight, &s.AfterVisit, &s.Popularity, &goshuin); err != nil {
+			return err
+		}
+		s.WalkMin = -1
+		s.Tags = []string{}
+		if goshuin {
+			s.Tags = append(s.Tags, "goshuin")
+		}
+		shrineIndex[id] = len(c.shrines)
+		c.shrines = append(c.shrines, s)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("shrines: %w", err)
+	}
+
+	// 神社の悩み。API はメインの悩み（is_primary）を1つだけ使う。メインがなければ悩みの並び順で最初のもの
+	swRows, err := db.QueryContext(ctx, `
+		SELECT sw.shrine_id, w.slug FROM shrine_worry sw JOIN worries w ON w.id = sw.worry_id
+		ORDER BY sw.is_primary DESC, w.sort_order, w.id`)
+	if err != nil {
+		return nil, fmt.Errorf("shrine_worry: %w", err)
+	}
+	if err := scanAll(swRows, func() error {
+		var id int64
+		var slug string
+		if err := swRows.Scan(&id, &slug); err != nil {
+			return err
+		}
+		if i, ok := shrineIndex[id]; ok && c.shrines[i].Worry == "" {
+			c.shrines[i].Worry = slug
+		}
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("shrine_worry: %w", err)
+	}
+
+	// 最寄り駅。Stations は表示順に「・」でつなぐ。Nearest は is_nearest の駅（なければ最初の駅）
+	ssRows, err := db.QueryContext(ctx, `
+		SELECT ss.shrine_id, st.name, ss.walk_minutes, ss.is_nearest
+		FROM shrine_station ss JOIN stations st ON st.id = ss.station_id
+		ORDER BY ss.sort_order, ss.id`)
+	if err != nil {
+		return nil, fmt.Errorf("shrine_station: %w", err)
+	}
+	stationNames := map[int][]string{}
+	nearestSet := map[int]bool{}
+	if err := scanAll(ssRows, func() error {
+		var id int64
+		var name string
+		var walk sql.NullInt64
+		var nearest bool
+		if err := ssRows.Scan(&id, &name, &walk, &nearest); err != nil {
+			return err
+		}
+		i, ok := shrineIndex[id]
+		if !ok {
+			return nil
+		}
+		stationNames[i] = append(stationNames[i], name)
+		s := &c.shrines[i]
+		if (nearest && !nearestSet[i]) || s.Nearest == "" {
+			s.Nearest = name
+			s.WalkMin = -1
+			if walk.Valid {
+				s.WalkMin = int(walk.Int64)
+			}
+			if nearest {
+				nearestSet[i] = true
+			}
+		}
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("shrine_station: %w", err)
+	}
+	for i, names := range stationNames {
+		c.shrines[i].Stations = strings.Join(names, "・")
+	}
+
+	// お店（参拝記録でも使う）
+	shops := map[int64]shopRow{}
+	shopRows, err := db.QueryContext(ctx, `SELECT id, name, genre, budget, has_sake, solo_friendly FROM shops`)
+	if err != nil {
+		return nil, fmt.Errorf("shops: %w", err)
+	}
+	if err := scanAll(shopRows, func() error {
+		var id int64
+		var r shopRow
+		if err := shopRows.Scan(&id, &r.Name, &r.Genre, &r.Budget, &r.hasSake, &r.solo); err != nil {
+			return err
+		}
+		shops[id] = r
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("shops: %w", err)
+	}
+
+	// 参拝後のお店。「日本酒が飲める」「一人でも入りやすい」はお店の属性から神社のこだわりにする
+	type pair struct{ shrine, shop int64 }
+	shrineShops := map[pair]Shop{}
+	sshRows, err := db.QueryContext(ctx, `
+		SELECT shrine_id, shop_id, distance, recommend FROM shrine_shop ORDER BY sort_order, id`)
+	if err != nil {
+		return nil, fmt.Errorf("shrine_shop: %w", err)
+	}
+	if err := scanAll(sshRows, func() error {
+		var shrineID, shopID int64
+		var distance, recommend string
+		if err := sshRows.Scan(&shrineID, &shopID, &distance, &recommend); err != nil {
+			return err
+		}
+		r, ok := shops[shopID]
+		if !ok {
+			return nil
+		}
+		shop := r.Shop
+		shop.Distance, shop.Recommend = distance, recommend
+		shrineShops[pair{shrineID, shopID}] = shop
+		if i, ok := shrineIndex[shrineID]; ok {
+			s := &c.shrines[i]
+			s.Shops = append(s.Shops, shop)
+			if r.hasSake && !slices.Contains(s.Tags, "sake") {
+				s.Tags = append(s.Tags, "sake")
+			}
+			if r.solo && !slices.Contains(s.Tags, "solo") {
+				s.Tags = append(s.Tags, "solo")
+			}
+		}
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("shrine_shop: %w", err)
+	}
+
+	// 地酒
+	sakeRows, err := db.QueryContext(ctx, `SELECT shrine_id, has_omiki, COALESCE(recommended_brand, '') FROM shrine_sakes`)
+	if err != nil {
+		return nil, fmt.Errorf("shrine_sakes: %w", err)
+	}
+	if err := scanAll(sakeRows, func() error {
+		var id int64
+		var sake ShrineSake
+		if err := sakeRows.Scan(&id, &sake.HasOmiki, &sake.Brand); err != nil {
+			return err
+		}
+		if i, ok := shrineIndex[id]; ok {
+			c.shrines[i].Sake = &sake
+		}
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("shrine_sakes: %w", err)
+	}
+
+	// 写真（神社・参拝記録）。photoable_type は管理画面の morph map の短い名前
+	photosBy := map[string]map[int64][]Photo{"shrine": {}, "visit_log": {}}
+	photoRows, err := db.QueryContext(ctx, `
+		SELECT photoable_type, photoable_id, path, COALESCE(caption, '') FROM photos
+		WHERE photoable_type IN ('shrine', 'visit_log')
+		ORDER BY sort_order, id`)
+	if err != nil {
+		return nil, fmt.Errorf("photos: %w", err)
+	}
+	if err := scanAll(photoRows, func() error {
+		var typ, path, caption string
+		var id int64
+		if err := photoRows.Scan(&typ, &id, &path, &caption); err != nil {
+			return err
+		}
+		photosBy[typ][id] = append(photosBy[typ][id], Photo{URL: photoURL(base, path), Alt: caption})
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("photos: %w", err)
+	}
+	shrineSlugs := map[int64]string{}
+	for id, i := range shrineIndex {
+		s := &c.shrines[i]
+		shrineSlugs[id] = s.ID
+		for _, p := range photosBy["shrine"][id] {
+			if p.Alt == "" {
+				p.Alt = s.Name
+			}
+			s.Photos = append(s.Photos, p)
+		}
+		if len(s.Photos) > 0 && s.Photos[0].Alt != s.Name {
+			s.MainPhoto = s.Photos[0].Alt
+		}
+	}
+
+	// 特集（並び順の先頭が TOP のメイン特集）
+	featureRows, err := db.QueryContext(ctx, `
+		SELECT slug, title, is_numbered, summary, lead, conditions FROM features
+		WHERE is_published ORDER BY sort_order, id`)
+	if err != nil {
+		return nil, fmt.Errorf("features: %w", err)
+	}
+	if err := scanAll(featureRows, func() error {
+		var d featureDef
+		var cond []byte
+		if err := featureRows.Scan(&d.ID, &d.Title, &d.Numbered, &d.Summary, &d.Lead, &cond); err != nil {
+			return err
+		}
+		q, err := parseConditions(cond)
+		if err != nil {
+			return fmt.Errorf("feature %s: %w", d.ID, err)
+		}
+		d.Query = q
+		c.featureDefs = append(c.featureDefs, d)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("features: %w", err)
+	}
+
+	// 参拝記録（新しい順）。公開中の神社の記録だけ
+	logRows, err := db.QueryContext(ctx, `
+		SELECT id, slug, visited_on, shrine_id, shop_id, title, body FROM visit_logs
+		WHERE is_published ORDER BY visited_on DESC, id DESC`)
+	if err != nil {
+		return nil, fmt.Errorf("visit_logs: %w", err)
+	}
+	if err := scanAll(logRows, func() error {
+		var id, shrineID int64
+		var shopID sql.NullInt64
+		var visited time.Time
+		var d logDef
+		var body string
+		if err := logRows.Scan(&id, &d.ID, &visited, &shrineID, &shopID, &d.Title, &body); err != nil {
+			return err
+		}
+		slug, ok := shrineSlugs[shrineID]
+		if !ok {
+			return nil
+		}
+		d.Shrine = slug
+		d.Date = visited.Format("2006-01-02")
+		d.Body = splitParagraphs(body)
+		if shopID.Valid {
+			if shop, ok := shrineShops[pair{shrineID, shopID.Int64}]; ok {
+				d.Shop = shop
+			} else if r, ok := shops[shopID.Int64]; ok {
+				d.Shop = r.Shop
+			}
+		}
+		d.Photos = photosBy["visit_log"][id]
+		c.logDefs = append(c.logDefs, d)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("visit_logs: %w", err)
+	}
+
+	// 0件でも JSON で null にならないようにする
+	if c.worries == nil {
+		c.worries = []Option{}
+	}
+	if c.areas == nil {
+		c.areas = []Option{}
+	}
+	if c.shrines == nil {
+		c.shrines = []Shrine{}
+	}
+	if c.featureDefs == nil {
+		c.featureDefs = []featureDef{}
+	}
+	if c.logDefs == nil {
+		c.logDefs = []logDef{}
+	}
+	return c, nil
+}
+
+// scanAll は rows を最後まで読み、each を1行ずつ呼ぶ
+func scanAll(rows *sql.Rows, each func() error) error {
+	defer rows.Close()
+	for rows.Next() {
+		if err := each(); err != nil {
+			return err
+		}
+	}
+	return rows.Err()
+}
+
+// parseConditions は features.conditions（worry・area・q は文字列、k は配列）を /api/shrines と同じ検索条件にする
+func parseConditions(b []byte) (url.Values, error) {
+	q := url.Values{}
+	if len(b) == 0 {
+		return q, nil
+	}
+	var m map[string]any
+	if err := json.Unmarshal(b, &m); err != nil {
+		return nil, err
+	}
+	for k, v := range m {
+		switch v := v.(type) {
+		case string:
+			if v != "" {
+				q.Add(k, v)
+			}
+		case []any:
+			for _, e := range v {
+				if s, ok := e.(string); ok && s != "" {
+					q.Add(k, s)
+				}
+			}
+		}
+	}
+	return q, nil
+}
+
+// splitParagraphs は本文を空行で段落に分ける
+func splitParagraphs(body string) []string {
+	body = strings.ReplaceAll(body, "\r\n", "\n")
+	out := []string{}
+	for _, p := range strings.Split(body, "\n\n") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// catalogStore は DB から読んだデータの読み直しと、API との同時アクセスを管理する
+type catalogStore struct {
+	db *sql.DB
+
+	mu       sync.RWMutex // API が変数を読んでいる間は置き換えない
+	refresh  sync.Mutex   // 読み直しは同時に1つだけ
+	loadedAt time.Time    // 最後に読み直しを試した時刻
+	ok       bool         // 一度でも読めたか
+}
+
+// handler は /api/ へのリクエストの前に、古ければ DB から読み直す。
+// DB が設定されていなければ何もしない（data.go などの値のまま）
+func (c *catalogStore) handler(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if c.db == nil || !strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/api/health" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		c.refreshIfStale(r.Context())
+		c.mu.RLock()
+		defer c.mu.RUnlock()
+		if !c.ok {
+			// 一度も読めていないのに data.go の仮のデータを返すと、本番に仮のデータが出てしまう
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "database unavailable"})
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (c *catalogStore) stale() bool {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return time.Since(c.loadedAt) >= catalogTTL
+}
+
+func (c *catalogStore) refreshIfStale(ctx context.Context) {
+	if !c.stale() {
+		return
+	}
+	c.refresh.Lock()
+	defer c.refresh.Unlock()
+	if !c.stale() { // 待っている間にほかのリクエストが読み直した
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+	defer cancel()
+	cat, err := loadCatalog(ctx, c.db)
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if err != nil {
+		log.Printf("catalog: %v", err)
+		// 失敗したら少し待ってから読み直す（前に読めたデータがあればそのまま使う）
+		c.loadedAt = time.Now().Add(-catalogTTL + 10*time.Second)
+		return
+	}
+	cat.apply()
+	c.loadedAt = time.Now()
+	c.ok = true
+}
+
+// withCatalog は main で使う。DB がなければ next をそのまま返す
+func withCatalog(db *sql.DB, next http.Handler) http.Handler {
+	if db == nil {
+		return next
+	}
+	return (&catalogStore{db: db}).handler(next)
+}

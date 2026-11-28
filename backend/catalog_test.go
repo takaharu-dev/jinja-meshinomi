@@ -1,0 +1,284 @@
+package main
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/go-sql-driver/mysql"
+)
+
+func TestParseConditions(t *testing.T) {
+	q, err := parseConditions([]byte(`{"worry":"career","k":["solo","sake"],"q":"","area":null}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if q.Get("worry") != "career" || len(q["k"]) != 2 || q.Has("q") || q.Has("area") {
+		t.Errorf("conditions = %v", q)
+	}
+}
+
+func TestSplitParagraphs(t *testing.T) {
+	got := splitParagraphs("一段落目\r\n続き\r\n\r\n\r\n二段落目\n\n  ")
+	if len(got) != 2 || got[0] != "一段落目\n続き" || got[1] != "二段落目" {
+		t.Errorf("paragraphs = %q", got)
+	}
+}
+
+func TestPhotoURL(t *testing.T) {
+	if got := photoURL("https://img.jinja-meshinomi.com", "/photos/a b.jpg"); got != "https://img.jinja-meshinomi.com/photos/a%20b.jpg" {
+		t.Errorf("photoURL = %s", got)
+	}
+}
+
+func TestWithCatalogWithoutDB(t *testing.T) {
+	mux := newMux("")
+	if withCatalog(nil, mux) != http.Handler(mux) {
+		t.Error("DB がなければ何も挟まない")
+	}
+}
+
+// --- ここから DB を使うテスト ---
+//
+// TEST_DB_DSN に、テスト用のデータベースを作れるユーザーの DSN を指定したときだけ動く。例：
+//
+//	TEST_DB_DSN='root@tcp(127.0.0.1:3306)/' go test ./...
+//
+// 一時的なデータベースを作り、testdata/schema.sql（管理画面と同じ形のテーブル）にデータを入れて確かめる。
+
+func openTestDB(t *testing.T) *sql.DB {
+	t.Helper()
+	dsn := os.Getenv("TEST_DB_DSN")
+	if dsn == "" {
+		t.Skip("TEST_DB_DSN が未指定なので DB を使うテストは省く")
+	}
+	admin, err := sql.Open("mysql", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { admin.Close() })
+	name := fmt.Sprintf("jinja_test_%d", time.Now().UnixNano())
+	if _, err := admin.Exec("CREATE DATABASE " + name + " CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { admin.Exec("DROP DATABASE " + name) })
+
+	cfg, err := mysql.ParseDSN(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.DBName = name
+	cfg.ParseTime = true
+	cfg.MultiStatements = true
+	db, err := sql.Open("mysql", cfg.FormatDSN())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+
+	schema, err := os.ReadFile("testdata/schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(string(schema)); err != nil {
+		t.Fatalf("schema: %v", err)
+	}
+	if _, err := db.Exec(testSeed); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	return db
+}
+
+// 公開中の神社2つ（愛宕神社・日枝神社）と非公開の神社1つ、特集2つ（1つは非公開）、参拝記録2つ（1つは非公開）
+const testSeed = `
+INSERT INTO worries (id, slug, label, icon, sort_order) VALUES
+  (1, 'career', '仕事・出世', '出', 1), (2, 'love', '恋愛・縁結び', '縁', 2), (3, 'money', '金運', '金', 3);
+INSERT INTO worry_scenes (worry_id, text, sort_order) VALUES
+  (1, '上司のことで沈んでいる日', 1), (1, '仕事の節目の前', 2);
+INSERT INTO prefectures (id, slug, label) VALUES (1, 'tokyo', '東京都');
+INSERT INTO area_groups (id, name, sort_order) VALUES (1, '都心', 1), (2, '下町', 2);
+INSERT INTO areas (id, prefecture_id, slug, label, area_group_id, sort_order) VALUES
+  (1, 1, 'chiyoda', '千代田区', 1, 1), (2, 1, 'minato', '港区', 1, 2), (3, 1, 'taito', '台東区', 2, 1);
+INSERT INTO stations (id, name, area_id) VALUES (1, '神谷町駅', 2), (2, '虎ノ門ヒルズ駅', 2), (3, '溜池山王駅', 1), (4, '赤坂駅', 1);
+INSERT INTO shrines (id, slug, name, kana, area_id, catch, benefit, address, highlight, after_visit, popularity, has_goshuin, is_published, created_at) VALUES
+  (1, 'atago', '愛宕神社', 'あたごじんじゃ', 2, '出世の石段', '出世・仕事運', '東京都港区愛宕1-5-3', '86段の石段', '近くの蕎麦屋で一杯', 98, 1, 1, '2026-11-01 00:00:00'),
+  (2, 'hie', '日枝神社', 'ひえじんじゃ', 1, '山王さん', '仕事運', '東京都千代田区永田町2-10-5', NULL, '赤坂で一杯', 80, 0, 1, '2026-11-02 00:00:00'),
+  (3, 'draft', '下書きの神社', 'したがき', 3, '未公開', '-', '-', NULL, '-', 1, 0, 0, '2026-11-03 00:00:00');
+INSERT INTO shrine_worry (shrine_id, worry_id, is_primary) VALUES (1, 3, 0), (1, 1, 1), (2, 1, 1), (3, 2, 1);
+INSERT INTO shrine_station (shrine_id, station_id, walk_minutes, is_nearest, sort_order) VALUES
+  (1, 1, 5, 1, 1), (1, 2, 8, 0, 2), (2, 4, NULL, 0, 1), (2, 3, NULL, 1, 2);
+INSERT INTO shops (id, name, genre, budget, has_sake, solo_friendly) VALUES
+  (1, '蕎麦処', '蕎麦・日本酒', '3,000円〜', 1, 0), (2, '赤坂酒場', '居酒屋', '4,000円〜', 0, 1);
+INSERT INTO shrine_shop (shrine_id, shop_id, distance, recommend, sort_order) VALUES
+  (1, 1, '徒歩3分', '鴨せいろと日本酒', 1), (2, 2, '徒歩5分', '焼き鳥', 1);
+INSERT INTO shrine_sakes (shrine_id, has_omiki, recommended_brand) VALUES (1, 1, '澤乃井');
+INSERT INTO features (slug, title, is_numbered, summary, lead, conditions, sort_order, is_published) VALUES
+  ('career', '仕事でモヤモヤした日に行きたい神社%d選', 1, '蕎麦屋と酒場も', '導入文', '{"worry": "career"}', 1, 1),
+  ('solo', '一人で行ける神社', 0, '一人でも', '導入文', '{"k": ["solo"]}', 2, 1),
+  ('hidden', '下書きの特集', 0, '-', '-', '{}', 3, 0);
+INSERT INTO visit_logs (id, slug, visited_on, shrine_id, shop_id, title, body, is_published) VALUES
+  (1, '2026-10-24-hie', '2026-10-24', 2, 2, '日枝神社 → 赤坂', '一段落目\n\n二段落目', 1),
+  (2, '2026-10-30-draft', '2026-10-30', 1, NULL, '下書き', '-', 0);
+INSERT INTO photos (photoable_type, photoable_id, path, caption, sort_order) VALUES
+  ('shrine', 1, 'photos/atago-2.jpg', NULL, 2),
+  ('shrine', 1, 'photos/atago-1.jpg', '出世の石段', 1),
+  ('visit_log', 1, 'photos/hie-log.jpg', '赤坂の夜', 1),
+  ('shop', 1, 'photos/shop.jpg', 'お店', 1);
+`
+
+// useCatalog は DB から読んだデータで API の変数を置き換え、テストの後に元に戻す
+func useCatalog(t *testing.T, db *sql.DB) *catalog {
+	t.Helper()
+	orig := catalog{worries, worryDays, areas, areaGroups, shrines, featureDefs, logDefs}
+	t.Cleanup(func() { orig.apply() })
+	c, err := loadCatalog(context.Background(), db)
+	if err != nil {
+		t.Fatalf("loadCatalog: %v", err)
+	}
+	c.apply()
+	return c
+}
+
+func getJSON(t *testing.T, h http.Handler, target string, v any) int {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
+	if rec.Code == http.StatusOK && v != nil {
+		if err := json.NewDecoder(rec.Body).Decode(v); err != nil {
+			t.Fatalf("%s: decode: %v", target, err)
+		}
+	}
+	return rec.Code
+}
+
+func TestLoadCatalogFromDB(t *testing.T) {
+	t.Setenv("IMAGE_BASE_URL", "https://img.example.test/")
+	c := useCatalog(t, openTestDB(t))
+
+	if len(c.worries) != 3 || c.worries[0].Slug != "career" || c.worries[0].Icon != "出" {
+		t.Errorf("worries = %+v", c.worries)
+	}
+	if len(c.areaGroups) != 2 || c.areaGroups[0].Name != "都心" || strings.Join(c.areaGroups[0].Areas, ",") != "chiyoda,minato" {
+		t.Errorf("areaGroups = %+v", c.areaGroups)
+	}
+	if len(c.shrines) != 2 || c.shrines[0].ID != "hie" || c.shrines[1].ID != "atago" {
+		t.Fatalf("公開中の神社だけを新着順に: %+v", c.shrines)
+	}
+
+	atago := c.shrines[1]
+	if atago.Worry != "career" {
+		t.Errorf("メインの悩みを使う: %s", atago.Worry)
+	}
+	if atago.Stations != "神谷町駅・虎ノ門ヒルズ駅" || atago.Nearest != "神谷町駅" || atago.WalkMin != 5 {
+		t.Errorf("駅: %q %q %d", atago.Stations, atago.Nearest, atago.WalkMin)
+	}
+	if !atago.Has("goshuin") || !atago.Has("sake") || atago.Has("solo") || !atago.Has(kodawariNearStation) {
+		t.Errorf("こだわり: %v walk=%d", atago.Tags, atago.WalkMin)
+	}
+	if len(atago.Shops) != 1 || atago.Shops[0].Distance != "徒歩3分" || atago.Shops[0].Recommend != "鴨せいろと日本酒" {
+		t.Errorf("お店: %+v", atago.Shops)
+	}
+	if atago.Sake == nil || !atago.Sake.HasOmiki || atago.Sake.Brand != "澤乃井" {
+		t.Errorf("地酒: %+v", atago.Sake)
+	}
+	if len(atago.Photos) != 2 || atago.Photos[0] != (Photo{URL: "https://img.example.test/photos/atago-1.jpg", Alt: "出世の石段"}) || atago.Photos[1].Alt != "愛宕神社" {
+		t.Errorf("写真（並び順・説明がなければ神社名）: %+v", atago.Photos)
+	}
+
+	hie := c.shrines[0]
+	if hie.Nearest != "溜池山王駅" || hie.WalkMin != -1 || hie.Access() != "溜池山王駅" || hie.Has(kodawariNearStation) {
+		t.Errorf("徒歩分数が分からない駅: %q %d %q", hie.Nearest, hie.WalkMin, hie.Access())
+	}
+	if !hie.Has("solo") || hie.Highlight != "" {
+		t.Errorf("日枝神社: %+v", hie)
+	}
+
+	if len(c.featureDefs) != 2 || c.featureDefs[0].Query.Get("worry") != "career" || c.featureDefs[1].Query.Get("k") != "solo" {
+		t.Errorf("features = %+v", c.featureDefs)
+	}
+	if len(c.logDefs) != 1 {
+		t.Fatalf("公開中の参拝記録だけ: %+v", c.logDefs)
+	}
+	l := c.logDefs[0]
+	if l.Shrine != "hie" || l.Date != "2026-10-24" || len(l.Body) != 2 || l.Shop.Name != "赤坂酒場" || l.Shop.Distance != "徒歩5分" || len(l.Photos) != 1 {
+		t.Errorf("参拝記録: %+v", l)
+	}
+}
+
+func TestAPIFromDB(t *testing.T) {
+	useCatalog(t, openTestDB(t))
+	mux := newMux("")
+
+	var top TopResponse
+	getJSON(t, mux, "/api/top", &top)
+	if len(top.Popular) != 2 || top.Popular[0].ID != "atago" || top.Popular[0].Image == nil {
+		t.Errorf("人気の神社（写真つき）: %+v", top.Popular)
+	}
+	if top.MainFeature.Title != "仕事でモヤモヤした日に行きたい神社2選" || len(top.SubFeatures) != 1 || len(top.RecentLogs) != 1 {
+		t.Errorf("TOP: %+v", top)
+	}
+	if len(top.AreaGroups) != 2 || len(top.AreaGroups[1].Areas) != 1 {
+		t.Errorf("エリアグループ: %+v", top.AreaGroups)
+	}
+
+	var list ShrineListResponse
+	getJSON(t, mux, "/api/shrines?k=solo", &list)
+	if list.Total != 1 || list.Items[0].ID != "hie" || list.Items[0].Image != nil {
+		t.Errorf("一覧（一人でも入りやすい）: %+v", list.Items)
+	}
+	getJSON(t, mux, "/api/shrines?sort=near", &list)
+	if list.Items[0].ID != "atago" {
+		t.Errorf("近い順で徒歩分数が分からない神社は最後: %+v", list.Items)
+	}
+
+	var d ShrineDetail
+	getJSON(t, mux, "/api/shrines/atago", &d)
+	if len(d.Images) != 2 || d.MainPhoto != "メイン写真（出世の石段）" || len(d.Days) != 2 {
+		t.Errorf("詳細: images=%v mainPhoto=%q days=%v", d.Images, d.MainPhoto, d.Days)
+	}
+	if len(d.Sake) != 3 || d.Sake[0].Value != "あり" || d.Sake[1].Value != "澤乃井" {
+		t.Errorf("地酒: %+v", d.Sake)
+	}
+	if code := getJSON(t, mux, "/api/shrines/draft", nil); code != http.StatusNotFound {
+		t.Errorf("非公開の神社は 404: %d", code)
+	}
+
+	var ld VisitLogDetail
+	getJSON(t, mux, "/api/logs/2026-10-24-hie", &ld)
+	if len(ld.Images) != 1 || ld.Images[0].Alt != "赤坂の夜" || ld.Body[1] != "二段落目" {
+		t.Errorf("参拝記録: %+v", ld)
+	}
+
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/sitemap.xml", nil))
+	body := rec.Body.String()
+	if !strings.Contains(body, "/shrines/atago") || strings.Contains(body, "/shrines/draft") || strings.Contains(body, "/features/hidden") {
+		t.Errorf("sitemap は公開中だけ: %s", body)
+	}
+}
+
+func TestCatalogStoreRefresh(t *testing.T) {
+	db := openTestDB(t)
+	orig := catalog{worries, worryDays, areas, areaGroups, shrines, featureDefs, logDefs}
+	t.Cleanup(func() { orig.apply() })
+
+	h := withCatalog(db, newMux(""))
+	var list ShrineListResponse
+	if code := getJSON(t, h, "/api/shrines", &list); code != http.StatusOK || list.Total != 2 {
+		t.Fatalf("最初のリクエストで DB から読む: code=%d total=%d", code, list.Total)
+	}
+
+	// DB が使えなくなったら、一度も読めていないストアは仮のデータを返さず 503
+	broken, _ := sql.Open("mysql", "nobody:x@tcp(127.0.0.1:1)/none?timeout=1s")
+	t.Cleanup(func() { broken.Close() })
+	if code := getJSON(t, withCatalog(broken, newMux("")), "/api/shrines", nil); code != http.StatusServiceUnavailable {
+		t.Errorf("DB に一度もつながらなければ 503: %d", code)
+	}
+}

@@ -30,7 +30,7 @@ func main() {
 		log.Printf("db: %s:%s/%s (tls=%t)", cfg.Host, cfg.Port, cfg.Name, cfg.TLS)
 	}
 
-	srv := &http.Server{Addr: ":" + port, Handler: newMux(staticDir)}
+	srv := &http.Server{Addr: ":" + port, Handler: withCatalog(appDB, newMux(staticDir))}
 	log.Printf("jinja-meshinomi listening on :%s", port)
 	log.Fatal(srv.ListenAndServe())
 }
