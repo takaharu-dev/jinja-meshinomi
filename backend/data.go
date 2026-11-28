@@ -6,8 +6,9 @@ import (
 	"strings"
 )
 
-// 神社・マスタデータ。写真・店名・数値は仮置き。
-// 今後DBやファイルから読み込む形に置き換える想定。
+// 神社・マスタデータ。
+// ここに書いた値は DB を使わないとき（DB_HOST が空：ローカル開発・テスト）のもの。写真・店名・数値は仮置き。
+// DB を使うときは catalog.go が管理画面の DB から読み直して、これらの変数を置き換える。
 
 type Option struct {
 	Slug  string `json:"slug"`
@@ -58,7 +59,7 @@ type Shrine struct {
 	Catch      string
 	Stations   string // 最寄り駅（表示用）
 	Nearest    string // 一番近い駅
-	WalkMin    int    // Nearest からの徒歩分数
+	WalkMin    int    // Nearest からの徒歩分数（分からなければ -1）
 	Benefit    string
 	AfterVisit string
 	Popularity int
@@ -67,9 +68,11 @@ type Shrine struct {
 	// 詳細ページ用
 	Kana      string
 	Address   string
-	Highlight string // 見どころ（未入力なら詳細ページに出さない）
-	MainPhoto string // メイン写真の説明（仮置き）
-	Shops     []Shop // 参拝後のお店（未入力なら仮置きのお店を出す）
+	Highlight string      // 見どころ（未入力なら詳細ページに出さない）
+	MainPhoto string      // メイン写真の説明（仮置き）
+	Shops     []Shop      // 参拝後のお店（未入力なら仮置きのお店を出す）
+	Photos    []Photo     // 写真（DB から読んだときだけ。先頭がメイン写真）
+	Sake      *ShrineSake // 地酒の情報（DB から読んだときだけ。nil なら仮の文章を出す）
 
 	Unlisted bool // true にすると sitemap.xml に載せない（未完成のページ用）
 }
@@ -82,19 +85,47 @@ type Shop struct {
 	Recommend string `json:"recommend"`
 }
 
+// Photo は写真の URL と説明（img の alt）
+type Photo struct {
+	URL string `json:"url"`
+	Alt string `json:"alt"`
+}
+
+// ShrineSake は神社の地酒の情報
+type ShrineSake struct {
+	HasOmiki bool   // 御神酒がある
+	Brand    string // おすすめの銘柄（空なら出さない）
+}
+
 func (s Shrine) Has(kodawari string) bool {
 	if kodawari == kodawariNearStation {
-		return s.WalkMin <= 5
+		return s.WalkMin >= 0 && s.WalkMin <= 5
 	}
 	return slices.Contains(s.Tags, kodawari)
 }
 
 // StationList は最寄り駅を1つずつに分けて返す
 func (s Shrine) StationList() []string {
+	if s.Stations == "" {
+		return nil
+	}
 	return strings.Split(s.Stations, "・")
 }
 
+// mainImage はメイン写真（写真がなければ nil）
+func (s Shrine) mainImage() *Photo {
+	if len(s.Photos) == 0 {
+		return nil
+	}
+	p := s.Photos[0]
+	return &p
+}
+
+// Access は「最寄り駅 徒歩◯分」（徒歩分数が分からなければ駅名だけ）
 func (s Shrine) Access() string {
+	if s.WalkMin < 0 {
+		return s.Nearest
+	}
 	return fmt.Sprintf("%s 徒歩%d分", s.Nearest, s.WalkMin)
 }
 

@@ -25,16 +25,16 @@ export default function LogPage() {
         <h1>{l.title}</h1>
       </div>
 
-      <Placeholder label="メイン写真" className="logmain" />
+      <Placeholder label="メイン写真" className="logmain" photo={l.images?.[0]} priority />
       <div className="logbody">
         {l.body.map((p, i) => (
           <p key={i}>{p}</p>
         ))}
       </div>
       <div className="logphotos">
-        {l.photos.map((p) => (
-          <Placeholder key={p} label={p} />
-        ))}
+        {l.images && l.images.length > 0
+          ? l.images.slice(1).map((p) => <Placeholder key={p.url} photo={p} />)
+          : l.photos.map((p) => <Placeholder key={p} label={p} />)}
       </div>
 
       <section className="logsec" aria-labelledby="log-shrine">

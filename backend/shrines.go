@@ -28,6 +28,7 @@ type ShrineItem struct {
 	Catch      string `json:"catch"`
 	AfterVisit string `json:"afterVisit"`
 	Goshuin    bool   `json:"goshuin"`
+	Image      *Photo `json:"image,omitempty"` // メイン写真（写真がなければ出さない）
 }
 
 // FilterOption の Count は「このチップを押したら何件になるか」
@@ -179,7 +180,14 @@ func buildShrineList(q listQuery) ShrineListResponse {
 	case sortPopular:
 		slices.SortStableFunc(matched, func(a, b Shrine) int { return b.Popularity - a.Popularity })
 	case sortNear:
-		slices.SortStableFunc(matched, func(a, b Shrine) int { return a.WalkMin - b.WalkMin })
+		// 徒歩分数が分からない神社は最後
+		walk := func(s Shrine) int {
+			if s.WalkMin < 0 {
+				return 1 << 30
+			}
+			return s.WalkMin
+		}
+		slices.SortStableFunc(matched, func(a, b Shrine) int { return walk(a) - walk(b) })
 	}
 
 	items := make([]ShrineItem, 0, len(matched))
@@ -189,7 +197,7 @@ func buildShrineList(q listQuery) ShrineListResponse {
 		items = append(items, ShrineItem{
 			ID: s.ID, Name: s.Name, Worry: Option{Slug: w.Slug, Label: w.Label}, Area: a,
 			Stations: s.Stations, Access: s.Access(), Benefit: s.Benefit, Catch: s.Catch,
-			AfterVisit: s.AfterVisit, Goshuin: s.Has("goshuin"),
+			AfterVisit: s.AfterVisit, Goshuin: s.Has("goshuin"), Image: s.mainImage(),
 		})
 	}
 

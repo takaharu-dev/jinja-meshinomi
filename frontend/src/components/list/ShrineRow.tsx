@@ -8,7 +8,7 @@ export default function ShrineRow({ shrine: s }: { shrine: ShrineItem }) {
   return (
     <article className="lrow">
       <Link to={to} tabIndex={-1} aria-hidden="true">
-        <Placeholder label="神社の写真" />
+        <Placeholder label="神社の写真" photo={s.image} />
       </Link>
       <div className="lr-in">
         <div className="lr-top">

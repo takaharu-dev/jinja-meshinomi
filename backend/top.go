@@ -12,6 +12,7 @@ type ShrineCard struct {
 	Area       string `json:"area"`
 	Access     string `json:"access"`
 	AfterVisit string `json:"afterVisit"`
+	Image      *Photo `json:"image,omitempty"` // メイン写真（写真がなければ出さない）
 }
 
 type Feature struct {
@@ -53,26 +54,50 @@ func popularShrines(n int) []ShrineCard {
 	for _, s := range sorted[:min(n, len(sorted))] {
 		out = append(out, ShrineCard{
 			ID: s.ID, Name: s.Name, Worry: label(worries, s.Worry), Area: label(areas, s.Area),
-			Access: s.Access(), AfterVisit: s.AfterVisit,
+			Access: s.Access(), AfterVisit: s.AfterVisit, Image: s.mainImage(),
 		})
 	}
 	return out
 }
 
-var topData = TopResponse{
-	Worries:     worries,
-	Popular:     popularShrines(4),
-	MainFeature: featureDefs[0].summary(),
-	SubFeatures: featureSummaries(featureDefs[1:]),
-	AreaGroups: []AreaGroup{
-		{Name: "都心", Areas: areaOptions("chiyoda", "chuo", "minato")},
-		{Name: "副都心", Areas: areaOptions("shinjuku", "shibuya", "toshima")},
-		{Name: "下町", Areas: areaOptions("taito", "sumida", "koto")},
-		{Name: "西エリア", Areas: areaOptions("suginami", "setagaya", "musashino")},
-	},
-	RecentLogs:    recentLogs(3),
-	InstagramUser: "jinja_meshinomi",
+// areaGroupDef はエリアのまとまり（TOP とエリアから探すページで使う）
+type areaGroupDef struct {
+	Name  string
+	Areas []string // areas の slug
 }
+
+var areaGroups = []areaGroupDef{
+	{Name: "都心", Areas: []string{"chiyoda", "chuo", "minato"}},
+	{Name: "副都心", Areas: []string{"shinjuku", "shibuya", "toshima"}},
+	{Name: "下町", Areas: []string{"taito", "sumida", "koto"}},
+	{Name: "西エリア", Areas: []string{"suginami", "setagaya", "musashino"}},
+}
+
+const instagramUser = "jinja_meshinomi"
+
+// buildTopData は TOP のデータを組み立てる。DB から読み直したあとにも呼ぶ
+func buildTopData() TopResponse {
+	t := TopResponse{
+		Worries:       worries,
+		Popular:       popularShrines(4),
+		SubFeatures:   []Feature{},
+		AreaGroups:    []AreaGroup{},
+		RecentLogs:    recentLogs(3),
+		InstagramUser: instagramUser,
+	}
+	if len(featureDefs) > 0 {
+		t.MainFeature = featureDefs[0].summary()
+		t.SubFeatures = featureSummaries(featureDefs[1:])
+	}
+	for _, g := range areaGroups {
+		if as := areaOptions(g.Areas...); len(as) > 0 {
+			t.AreaGroups = append(t.AreaGroups, AreaGroup{Name: g.Name, Areas: as})
+		}
+	}
+	return t
+}
+
+var topData = buildTopData()
 
 func handleTop(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, topData)

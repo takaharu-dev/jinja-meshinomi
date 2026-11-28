@@ -30,6 +30,7 @@ type ShrineDetail struct {
 	Address      string          `json:"address"`
 	MainPhoto    string          `json:"mainPhoto"`
 	Thumbs       []string        `json:"thumbs"`
+	Images       []Photo         `json:"images"` // 写真（先頭がメイン写真）。写真がまだなければ空で、mainPhoto・thumbs の仮の枠を出す
 	Days         []string        `json:"days"`
 	Info         []InfoRow       `json:"info"`
 	Shops        []Shop          `json:"shops"`
@@ -105,6 +106,28 @@ func buildShrineDetail(s Shrine) ShrineDetail {
 		mainPhoto = "メイン写真（" + s.MainPhoto + "）"
 	}
 
+	sake := []InfoRow{
+		{Label: "御神酒", Value: "授与の有無は公式サイトで確認"},
+		{Label: "おすすめ", Value: "◯◯（銘柄が入ります）"},
+		{Label: "飲めるお店", Value: s.AfterVisit},
+	}
+	if s.Sake != nil {
+		omiki := "授与の有無は公式サイトで確認"
+		if s.Sake.HasOmiki {
+			omiki = "あり"
+		}
+		sake = []InfoRow{{Label: "御神酒", Value: omiki}}
+		if s.Sake.Brand != "" {
+			sake = append(sake, InfoRow{Label: "おすすめ", Value: s.Sake.Brand})
+		}
+		sake = append(sake, InfoRow{Label: "飲めるお店", Value: s.AfterVisit})
+	}
+
+	images := s.Photos
+	if images == nil {
+		images = []Photo{}
+	}
+
 	days := worryDays[s.Worry]
 	if days == nil {
 		days = []string{}
@@ -114,14 +137,10 @@ func buildShrineDetail(s Shrine) ShrineDetail {
 		ID: s.ID, Name: s.Name, Kana: s.Kana,
 		Worry: Option{Slug: w.Slug, Label: w.Label}, Area: a,
 		Tags: tags, Catch: s.Catch, Stations: s.Stations, Address: s.Address,
-		MainPhoto: mainPhoto, Thumbs: galleryThumbs, Days: days, Info: info, Shops: shops,
-		Sake: []InfoRow{
-			{Label: "御神酒", Value: "授与の有無は公式サイトで確認"},
-			{Label: "おすすめ", Value: "◯◯（銘柄が入ります）"},
-			{Label: "飲めるお店", Value: s.AfterVisit},
-		},
+		MainPhoto: mainPhoto, Thumbs: galleryThumbs, Images: images, Days: days, Info: info, Shops: shops,
+		Sake:         sake,
 		Related:      relatedShrines(s, 3),
-		InstagramURL: "https://www.instagram.com/" + topData.InstagramUser + "/",
+		InstagramURL: "https://www.instagram.com/" + instagramUser + "/",
 	}
 }
 

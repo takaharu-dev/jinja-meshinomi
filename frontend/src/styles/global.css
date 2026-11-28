@@ -97,6 +97,13 @@ button {
   text-align: center;
 }
 
+/* 写真が入ったとき。大きさは各ページの .ph の指定をそのまま使い、はみ出す分は切り取る */
+.ph--img {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+}
+
 .logo {
   display: flex;
   align-items: center;

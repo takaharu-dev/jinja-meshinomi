@@ -12,7 +12,7 @@ export default function PopularShrines({ shrines }: { shrines: ShrineCard[] }) {
         {shrines.map((s) => (
           <article key={s.id} className="tb-card">
             <Link to={`/shrines/${s.id}`} tabIndex={-1} aria-hidden="true">
-              <Placeholder label="神社の写真" />
+              <Placeholder label="神社の写真" photo={s.image} />
             </Link>
             <div className="tb-in">
               <span className="tag">{s.worry}</span>
