@@ -102,6 +102,7 @@ curl localhost:8080/api/health   # {"db":"ok", ...}
 - データは本番の API（`PRERENDER_API_URL` で変更可）から取得します。backend のデプロイは待たず、その時点で本番に出ている backend のデータで書き出します
 - 書き出していないページ（保存リスト・クエリ付きの一覧・ビルド後に増えたページ）は `dist/spa.html` を返し、ブラウザで描画します
 - データ（`backend/`）を変えて main に push すると、backend の本番デプロイが終わったあとに GitHub Actions（`.github/workflows/rebuild-frontend.yml`）が frontend の Deploy Hook を呼び、新しいデータで書き出し直します
+- 管理画面（DB）で変えたデータは、毎日 4:17（日本時間）に GitHub Actions（`.github/workflows/rebuild-frontend-daily.yml`）が書き出し直します。すぐ反映したいときは、GitHub の Actions タブで「frontend を定期的に作り直す」を開き、Run workflow を押します
 
 ### Deploy Hook の設定（最初に1回）
 

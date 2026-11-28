@@ -1,0 +1,37 @@
+# 管理画面で変えたデータをサイトに反映するため、frontend を定期的に作り直す。
+#
+# データが DB に移ったので、管理画面で神社や参拝記録を登録しても backend のデプロイは起きず、
+# プリレンダリングした HTML は古いままになる（#47）。毎日1回、frontend の Deploy Hook を呼んで書き出し直す。
+# すぐ反映したいときは、GitHub の Actions タブからこのワークフローを手動で実行する（Run workflow）。
+#
+# 必要な Secret：FRONTEND_DEPLOY_HOOK_URL（rebuild-frontend.yml と同じ。README 参照）
+name: frontend を定期的に作り直す
+
+on:
+  schedule:
+    # 毎日 4:17（日本時間）。UTC で書く。混み合う毎時0分を避けている
+    - cron: "17 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rebuild-frontend
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: frontend の Deploy Hook を呼ぶ
+        env:
+          HOOK: ${{ secrets.FRONTEND_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::error::Secret FRONTEND_DEPLOY_HOOK_URL が登録されていない（README の「ページの書き出し」参照）"
+            exit 1
+          fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "frontend の本番ビルドを開始した"
