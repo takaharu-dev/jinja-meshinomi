@@ -6,3 +6,6 @@ dist/
 .env.*
 *.tsbuildinfo
 dist-server/
+
+# go build の成果物
+backend/backend
