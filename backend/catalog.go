@@ -335,9 +335,8 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 	}
 
 	// 特集（並び順の先頭が TOP のメイン特集）
-	featureRows, err := db.QueryContext(ctx, `
-		SELECT slug, title, is_numbered, summary, lead, conditions FROM features
-		WHERE is_published ORDER BY sort_order, id`)
+	// lead は TiDB・MySQL 8 の予約語（ウィンドウ関数 LEAD）なので、バッククォートで囲む
+	featureRows, err := db.QueryContext(ctx, featureQuery)
 	if err != nil {
 		return nil, fmt.Errorf("features: %w", err)
 	}
@@ -424,6 +423,10 @@ func scanAll(rows *sql.Rows, each func() error) error {
 	}
 	return rows.Err()
 }
+
+// featureQuery は公開中の特集を並び順に読む。lead は予約語なので囲む（MariaDB では予約語ではないので、テストでは気づけない）
+const featureQuery = "SELECT slug, title, is_numbered, summary, `lead`, conditions FROM features " +
+	"WHERE is_published ORDER BY sort_order, id"
 
 // parseConditions は features.conditions（worry・area・q は文字列、k は配列）を /api/shrines と同じ検索条件にする
 func parseConditions(b []byte) (url.Values, error) {
