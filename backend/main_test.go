@@ -106,3 +106,30 @@ func mustWrite(t *testing.T, name, body string) {
 		t.Fatal(err)
 	}
 }
+
+func TestAPICacheControl(t *testing.T) {
+	mux := newMux("")
+	cases := []struct {
+		target string
+		status int
+		want   string
+	}{
+		{"/api/top", http.StatusOK, apiCacheControl},
+		{"/api/shrines", http.StatusOK, apiCacheControl},
+		// 見つからないときなどエラーはキャッシュさせない
+		{"/api/shrines/no-such-shrine", http.StatusNotFound, ""},
+		// 今の状態を見るものなのでキャッシュさせない
+		{"/api/health", http.StatusOK, "no-store"},
+		// サイトマップは自分で決めた指定のまま
+		{"/api/sitemap.xml", http.StatusOK, "public, max-age=0, s-maxage=3600"},
+	}
+	for _, c := range cases {
+		rec := serve(mux, http.MethodGet, c.target)
+		if rec.Code != c.status {
+			t.Errorf("%s: status = %d, want %d", c.target, rec.Code, c.status)
+		}
+		if got := rec.Header().Get("Cache-Control"); got != c.want {
+			t.Errorf("%s: Cache-Control = %q, want %q", c.target, got, c.want)
+		}
+	}
+}

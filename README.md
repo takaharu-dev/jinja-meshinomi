@@ -75,6 +75,8 @@ cd backend && TEST_DB_DSN='root@tcp(127.0.0.1:3306)/' go test ./...
 接続情報は環境変数で渡します。`DB_HOST` が空なら DB は使わず、`backend/data.go` などに書いた値を返します（ローカル開発・テストはこのまま動きます）。
 
 - DB を使うときは、公開中（`is_published`）のデータをまとめて読み、1分ごとに読み直します（`backend/catalog.go`）。管理画面で直した内容は、長くても1分で API に出ます
+- API の正常な返事は Vercel の CDN に60秒キャッシュさせます（`Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=600`）。読み直しと合わせて、管理画面の変更はだいたい1〜2分で出ます。エラーと `/api/health` はキャッシュさせません
+- フロントの `/assets/` 配下（ファイル名にハッシュが入る JS・CSS）は、ブラウザに1年キャッシュさせます（`frontend/vercel.json`）
 - DB に一度もつながらないうちは、仮のデータを出さないよう `/api/*` は 503 を返します。一度読めたあとに DB が落ちたときは、最後に読めたデータを返し続けます
 - 神社の悩みは、管理画面で「メイン」にした1つを使います（悩みが複数あっても絞り込みはメインだけ）
 - 写真は `photos.path` に `IMAGE_BASE_URL` を付けた URL で返します（神社・参拝記録の `images`、一覧・TOP の `image`）。写真がまだなければ、これまでどおり仮の枠を出します

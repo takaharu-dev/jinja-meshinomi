@@ -285,7 +285,13 @@ func TestCatalogStoreRefresh(t *testing.T) {
 	// DB が使えなくなったら、一度も読めていないストアは仮のデータを返さず 503
 	broken, _ := sql.Open("mysql", "nobody:x@tcp(127.0.0.1:1)/none?timeout=1s")
 	t.Cleanup(func() { broken.Close() })
-	if code := getJSON(t, withCatalog(broken, newMux("")), "/api/shrines", nil); code != http.StatusServiceUnavailable {
-		t.Errorf("DB に一度もつながらなければ 503: %d", code)
+	rec := httptest.NewRecorder()
+	withCatalog(broken, newMux("")).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/shrines", nil))
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("DB に一度もつながらなければ 503: %d", rec.Code)
+	}
+	// 503 を CDN にキャッシュさせると、DB が戻ってもしばらくエラーのままになる
+	if cc := rec.Header().Get("Cache-Control"); cc != "" {
+		t.Errorf("503 にはキャッシュの指定を付けない: %q", cc)
 	}
 }
