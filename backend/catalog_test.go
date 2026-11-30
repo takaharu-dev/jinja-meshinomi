@@ -25,6 +25,13 @@ func TestParseConditions(t *testing.T) {
 	}
 }
 
+// MySQL 8・TiDB の予約語を列名に使うときは囲む（テストで使う MariaDB では通ってしまうので、文字列で確かめる）
+func TestFeatureQueryQuotesReservedWord(t *testing.T) {
+	if !strings.Contains(featureQuery, "`lead`") {
+		t.Errorf("lead は予約語なのでバッククォートで囲む: %s", featureQuery)
+	}
+}
+
 func TestSplitParagraphs(t *testing.T) {
 	got := splitParagraphs("一段落目\r\n続き\r\n\r\n\r\n二段落目\n\n  ")
 	if len(got) != 2 || got[0] != "一段落目\n続き" || got[1] != "二段落目" {
