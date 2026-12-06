@@ -77,6 +77,11 @@ function Detail({ d }: { d: ShrineDetail }) {
         <div className="dtitle">
           <div>
             <div className="dtags">
+              {d.groups?.map((g) => (
+                <span key={`group-${g.slug}`} className="tag tag--group">
+                  {g.label}
+                </span>
+              ))}
               {d.tags.map((t) => (
                 <span key={t} className="tag">{t}</span>
               ))}

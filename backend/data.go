@@ -73,6 +73,8 @@ type Shrine struct {
 	Shops     []Shop      // 参拝後のお店（未入力なら仮置きのお店を出す）
 	Photos    []Photo     // 写真（DB から読んだときだけ。先頭がメイン写真）
 	Sake      *ShrineSake // 地酒の情報（DB から読んだときだけ。nil なら仮の文章を出す）
+	Deities   []Deity     // 祀られている神様（先頭が主祭神）。未入力なら詳細ページに出さない
+	Groups    []Option    // くくり（東京十社・神宮・大社 など）。未入力なら詳細ページに出さない
 
 	Unlisted bool // true にすると sitemap.xml に載せない（未完成のページ用）
 }
@@ -89,6 +91,12 @@ type Shop struct {
 type Photo struct {
 	URL string `json:"url"`
 	Alt string `json:"alt"`
+}
+
+// Deity は祀られている神様
+type Deity struct {
+	Name string `json:"name"`
+	Kana string `json:"kana,omitempty"` // 読みがな（未入力なら空）
 }
 
 // ShrineSake は神社の地酒の情報
@@ -137,6 +145,7 @@ var shrines = []Shrine{
 		Popularity: 98, Tags: []string{"goshuin", "sake"},
 		Kana: "あたごじんじゃ", Address: "東京都港区愛宕1-5-3",
 		Highlight: "86段の急な石段と、山の上の静かな境内", MainPhoto: "出世の石段",
+		Deities: []Deity{{Name: "火産霊命", Kana: "ほむすびのみこと"}},
 		Shops: []Shop{
 			{Name: "店名が入ります", Genre: "蕎麦・日本酒", Distance: "徒歩◯分", Budget: "◯◯円〜", Recommend: "◯◯と日本酒"},
 			{Name: "店名が入ります", Genre: "居酒屋", Distance: "徒歩◯分", Budget: "◯◯円〜", Recommend: "◯◯と地酒"},
@@ -153,6 +162,8 @@ var shrines = []Shrine{
 		Nearest: "溜池山王駅", WalkMin: 3, Benefit: "仕事運・成長", AfterVisit: "赤坂で軽く一杯",
 		Popularity: 80, Tags: []string{"goshuin"},
 		Kana: "ひえじんじゃ", Address: "東京都千代田区永田町2-10-5",
+		Deities: []Deity{{Name: "大山咋神", Kana: "おおやまくいのかみ"}},
+		Groups:  []Option{{Slug: "tokyo-jissha", Label: "東京十社"}},
 	},
 	{ID: "kotohiragu", Name: "金刀比羅宮", Worry: "career", Area: "minato",
 		Catch: "虎ノ門のビル街で、運と流れを変えるお参り", Stations: "虎ノ門駅",

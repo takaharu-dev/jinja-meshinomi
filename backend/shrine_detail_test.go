@@ -59,6 +59,42 @@ func TestShrineDetailDefaults(t *testing.T) {
 	}
 }
 
+func TestShrineDetailDeitiesAndGroups(t *testing.T) {
+	atago := buildShrineDetail(shrineByID("atago"))
+	if len(atago.Deities) != 1 || atago.Deities[0].Name != "火産霊命" {
+		t.Errorf("deities = %+v", atago.Deities)
+	}
+	if want := (InfoRow{Label: "ご祭神", Value: "火産霊命（ほむすびのみこと）"}); atago.Info[1] != want {
+		t.Errorf("ご祭神はご利益の下: %+v", atago.Info)
+	}
+	if atago.Groups == nil || len(atago.Groups) != 0 {
+		t.Errorf("くくりがなければ空の配列（JSON で null にしない）: %#v", atago.Groups)
+	}
+
+	hie := buildShrineDetail(shrineByID("hie"))
+	if len(hie.Groups) != 1 || hie.Groups[0].Label != "東京十社" {
+		t.Errorf("groups = %+v", hie.Groups)
+	}
+
+	// 祭神が未入力なら「ご祭神」の行を出さず、空の配列を返す
+	koami := buildShrineDetail(shrineByID("koami"))
+	if koami.Deities == nil || len(koami.Deities) != 0 {
+		t.Errorf("deities = %#v", koami.Deities)
+	}
+	for _, row := range koami.Info {
+		if row.Label == "ご祭神" {
+			t.Errorf("ご祭神 should be omitted: %+v", row)
+		}
+	}
+}
+
+func TestDeityNames(t *testing.T) {
+	got := deityNames([]Deity{{Name: "天照皇大神", Kana: "あまてらすすめおおかみ"}, {Name: "豊受大神"}})
+	if want := "天照皇大神（あまてらすすめおおかみ）・豊受大神"; got != want {
+		t.Errorf("deityNames = %q, want %q", got, want)
+	}
+}
+
 func TestShrineDetailNotFound(t *testing.T) {
 	if rec := serve(newMux(""), http.MethodGet, "/api/shrines/nope"); rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", rec.Code)

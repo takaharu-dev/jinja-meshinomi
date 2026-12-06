@@ -126,7 +126,7 @@ INSERT INTO shops (id, name, genre, budget, has_sake, solo_friendly) VALUES
 INSERT INTO shrine_shop (shrine_id, shop_id, distance, recommend, sort_order) VALUES
   (1, 1, '徒歩3分', '鴨せいろと日本酒', 1), (2, 2, '徒歩5分', '焼き鳥', 1);
 INSERT INTO shrine_sakes (shrine_id, has_omiki, recommended_brand) VALUES (1, 1, '澤乃井');
-INSERT INTO features (slug, title, is_numbered, summary, lead, conditions, sort_order, is_published) VALUES
+INSERT INTO features (slug, title, is_numbered, summary, ` + "`lead`" + `, conditions, sort_order, is_published) VALUES
   ('career', '仕事でモヤモヤした日に行きたい神社%d選', 1, '蕎麦屋と酒場も', '導入文', '{"worry": "career"}', 1, 1),
   ('solo', '一人で行ける神社', 0, '一人でも', '導入文', '{"k": ["solo"]}', 2, 1),
   ('hidden', '下書きの特集', 0, '-', '-', '{}', 3, 0);
@@ -138,6 +138,10 @@ INSERT INTO photos (photoable_type, photoable_id, path, caption, sort_order) VAL
   ('shrine', 1, 'photos/atago-1.jpg', '出世の石段', 1),
   ('visit_log', 1, 'photos/hie-log.jpg', '赤坂の夜', 1),
   ('shop', 1, 'photos/shop.jpg', 'お店', 1);
+INSERT INTO deities (id, name, kana) VALUES (1, '火産霊命', 'ほむすびのみこと'), (2, '豊受大神', NULL), (3, '大山咋神', 'おおやまくいのかみ');
+INSERT INTO shrine_deity (shrine_id, deity_id, sort_order) VALUES (1, 2, 2), (1, 1, 1), (2, 3, 0);
+INSERT INTO shrine_groups (id, slug, name, sort_order) VALUES (1, 'jingu', '神宮', 2), (2, 'tokyo-jissha', '東京十社', 1);
+INSERT INTO shrine_shrine_group (shrine_id, shrine_group_id) VALUES (2, 1), (2, 2), (3, 2);
 `
 
 // useCatalog は DB から読んだデータで API の変数を置き換え、テストの後に元に戻す
@@ -199,7 +203,17 @@ func TestLoadCatalogFromDB(t *testing.T) {
 		t.Errorf("写真（並び順・説明がなければ神社名）: %+v", atago.Photos)
 	}
 
+	if len(atago.Deities) != 2 || atago.Deities[0] != (Deity{Name: "火産霊命", Kana: "ほむすびのみこと"}) || atago.Deities[1] != (Deity{Name: "豊受大神"}) {
+		t.Errorf("祭神（並び順・読みがなが空なら空）: %+v", atago.Deities)
+	}
+	if len(atago.Groups) != 0 {
+		t.Errorf("くくりがなければ空: %+v", atago.Groups)
+	}
+
 	hie := c.shrines[0]
+	if len(hie.Groups) != 2 || hie.Groups[0] != (Option{Slug: "tokyo-jissha", Label: "東京十社"}) || hie.Groups[1].Slug != "jingu" {
+		t.Errorf("くくり（くくりの並び順）: %+v", hie.Groups)
+	}
 	if hie.Nearest != "溜池山王駅" || hie.WalkMin != -1 || hie.Access() != "溜池山王駅" || hie.Has(kodawariNearStation) {
 		t.Errorf("徒歩分数が分からない駅: %q %d %q", hie.Nearest, hie.WalkMin, hie.Access())
 	}
@@ -253,6 +267,9 @@ func TestAPIFromDB(t *testing.T) {
 	if len(d.Sake) != 3 || d.Sake[0].Value != "あり" || d.Sake[1].Value != "澤乃井" {
 		t.Errorf("地酒: %+v", d.Sake)
 	}
+	if len(d.Deities) != 2 || d.Info[1] != (InfoRow{Label: "ご祭神", Value: "火産霊命（ほむすびのみこと）・豊受大神"}) {
+		t.Errorf("祭神: deities=%+v info=%+v", d.Deities, d.Info)
+	}
 	if code := getJSON(t, mux, "/api/shrines/draft", nil); code != http.StatusNotFound {
 		t.Errorf("非公開の神社は 404: %d", code)
 	}
@@ -268,6 +285,30 @@ func TestAPIFromDB(t *testing.T) {
 	body := rec.Body.String()
 	if !strings.Contains(body, "/shrines/atago") || strings.Contains(body, "/shrines/draft") || strings.Contains(body, "/features/hidden") {
 		t.Errorf("sitemap は公開中だけ: %s", body)
+	}
+}
+
+// 管理画面のマイグレーションより先にデプロイしても、祭神・くくりなしで読める
+func TestLoadCatalogWithoutDeityAndGroupTables(t *testing.T) {
+	db := openTestDB(t)
+	if _, err := db.Exec("DROP TABLE shrine_deity, deities, shrine_shrine_group, shrine_groups"); err != nil {
+		t.Fatal(err)
+	}
+	c, err := loadCatalog(context.Background(), db)
+	if err != nil {
+		t.Fatalf("テーブルがなくても読める: %v", err)
+	}
+	if len(c.shrines) != 2 || c.shrines[1].Deities != nil || c.shrines[0].Groups != nil {
+		t.Errorf("祭神・くくりなし: %+v", c.shrines)
+	}
+}
+
+func TestIsMissingTable(t *testing.T) {
+	if !isMissingTable(fmt.Errorf("wrap: %w", &mysql.MySQLError{Number: 1146})) {
+		t.Error("1146 はテーブルがないエラー")
+	}
+	if isMissingTable(&mysql.MySQLError{Number: 1054}) || isMissingTable(nil) {
+		t.Error("ほかのエラーはテーブルがないエラーではない")
 	}
 }
 

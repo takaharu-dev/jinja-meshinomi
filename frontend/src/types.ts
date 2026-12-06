@@ -69,11 +69,18 @@ export type Shop = { name: string; genre: string; distance: string; budget: stri
 
 export type RelatedShrine = { id: string; name: string; area: string };
 
+/** 祀られている神様 */
+export type Deity = { name: string; kana?: string };
+
 export type ShrineDetail = {
   id: string;
   name: string;
   kana: string;
   worry: Option;
+  /** くくり（東京十社・神宮・大社 など）。なければ空 */
+  groups?: Option[];
+  /** 祀られている神様（先頭が主祭神）。「神社の情報」の表には「ご祭神」の行として入っている */
+  deities?: Deity[];
   area: Option;
   tags: string[];
   catch: string;

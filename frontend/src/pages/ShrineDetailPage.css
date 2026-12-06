@@ -13,6 +13,11 @@
   gap: 6px;
   margin-bottom: 6px;
 }
+/* くくり（東京十社・神宮 など）。悩み・こだわりのタグと見分けられるよう塗りつぶす */
+.dtags .tag--group {
+  background: var(--sakaki);
+  color: var(--white);
+}
 .dpage .phead h1 {
   margin: 0;
   font-size: 24px;
