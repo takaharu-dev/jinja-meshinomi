@@ -82,6 +82,10 @@ describe("render", () => {
 
     const deity = {
       slug: "ooyamakuinokami", name: "大山咋神", kana: "おおやまくいのかみ",
+      summary: "山の神", aliases: ["山末之大主神"], description: ["比叡山の神"], myth: [],
+      worries: [{ slug: "career", label: "仕事・出世" }],
+      images: [{ url: "https://img.example/a.webp", alt: "大山咋神", credit: "生成AIで作成" }],
+      gallery: [{ url: "https://img.example/hie.webp", alt: "山王鳥居", credit: "Example Author", license: "CC BY-SA 4.0", sourceUrl: "https://commons.wikimedia.org/wiki/File:Hie.jpg", shrine: { id: "hie", name: "日枝神社", area: "千代田区" } }],
       items: [{ id: "hie", name: "日枝神社", worry: shrine.worry, area: shrine.area, stations: "", access: "", benefit: "", catch: "", afterVisit: "", goshuin: false }],
       others: [],
     };
@@ -90,7 +94,11 @@ describe("render", () => {
     expect(page.status).toBe(200);
     expect(page.html).toContain("大山咋神を祀る神社");
     expect(page.html).toContain("日枝神社");
-    expect(page.head).toContain("<title>大山咋神を祀る神社｜神社めし呑み</title>");
+    expect(page.head).toContain("<title>大山咋神｜どんな神様？祀る神社｜神社めし呑み</title>");
+    expect(page.html).toContain("イメージ画像（生成AIで作成）");
+    expect(page.html).toContain('href="/shrines?worry=career"');
+    expect(page.html).toContain("別名：山末之大主神");
+    expect(page.html).toContain("（CC BY-SA 4.0）");
   });
 
   it("API が落ちていたら 500（ビルドを止める）", async () => {

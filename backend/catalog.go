@@ -51,6 +51,8 @@ type catalog struct {
 	shrines     []Shrine
 	featureDefs []featureDef
 	logDefs     []logDef
+
+	deityProfiles map[string]deityProfile
 }
 
 // apply は読んだデータで API の変数を置き換える（呼ぶ側でロックを取る）
@@ -62,6 +64,10 @@ func (c *catalog) apply() {
 	shrines = c.shrines
 	featureDefs = c.featureDefs
 	logDefs = c.logDefs
+	deityProfiles = c.deityProfiles
+	if deityProfiles == nil {
+		deityProfiles = map[string]deityProfile{}
+	}
 	topData = buildTopData()
 }
 
@@ -311,26 +317,42 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 		return nil, fmt.Errorf("shrine_shrine_group: %w", err)
 	}
 
-	// 写真（神社・参拝記録）。photoable_type は管理画面の morph map の短い名前
-	photosBy := map[string]map[int64][]Photo{"shrine": {}, "visit_log": {}}
-	photoRows, err := db.QueryContext(ctx, `
-		SELECT photoable_type, photoable_id, path, COALESCE(caption, '') FROM photos
-		WHERE photoable_type IN ('shrine', 'visit_log')
-		ORDER BY sort_order, id`)
+	// 写真（神社・参拝記録・祭神）。photoable_type は管理画面の morph map の短い名前。
+	// 出典の列（credit・license・source_url）は後から足したので、まだない DB では出典なしで読む
+	photosBy := map[string]map[int64][]Photo{"shrine": {}, "visit_log": {}, "deity": {}}
+	const photoQuery = `
+		SELECT photoable_type, photoable_id, path, COALESCE(caption, ''), %s FROM photos
+		WHERE photoable_type IN ('shrine', 'visit_log', 'deity')
+		ORDER BY sort_order, id`
+	photoRows, err := db.QueryContext(ctx, fmt.Sprintf(photoQuery, "COALESCE(credit, ''), COALESCE(license, ''), COALESCE(source_url, '')"))
+	if isUnknownColumn(err) {
+		log.Printf("catalog: photos の出典の列がまだないので、出典なしで読む: %v", err)
+		photoRows, err = db.QueryContext(ctx, fmt.Sprintf(photoQuery, "'', '', ''"))
+	}
 	if err != nil {
 		return nil, fmt.Errorf("photos: %w", err)
 	}
 	if err := scanAll(photoRows, func() error {
-		var typ, path, caption string
+		var typ, path string
 		var id int64
-		if err := photoRows.Scan(&typ, &id, &path, &caption); err != nil {
+		var p Photo
+		if err := photoRows.Scan(&typ, &id, &path, &p.Alt, &p.Credit, &p.License, &p.SourceURL); err != nil {
 			return err
 		}
-		photosBy[typ][id] = append(photosBy[typ][id], Photo{URL: photoURL(base, path), Alt: caption})
+		p.URL = photoURL(base, path)
+		photosBy[typ][id] = append(photosBy[typ][id], p)
 		return nil
 	}); err != nil {
 		return nil, fmt.Errorf("photos: %w", err)
 	}
+
+	// 祭神ページの紹介・ご利益・写真
+	profiles, err := loadDeityProfiles(ctx, db, photosBy["deity"])
+	if err != nil {
+		return nil, fmt.Errorf("deities: %w", err)
+	}
+	c.deityProfiles = profiles
+
 	shrineSlugs := map[int64]string{}
 	for id, i := range shrineIndex {
 		s := &c.shrines[i]
@@ -454,6 +476,80 @@ func loadDeities(ctx context.Context, db *sql.DB, shrines []Shrine, index map[in
 		}
 		return nil
 	})
+}
+
+// loadDeityProfiles は祭神ページに出す紹介・ご利益・写真を、slug のある祭神について読む。
+// 紹介の列や deity_worry がまだない DB（管理画面のマイグレーション前）では、その分を空のまま続ける
+func loadDeityProfiles(ctx context.Context, db *sql.DB, photos map[int64][]Photo) (map[string]deityProfile, error) {
+	out := map[string]deityProfile{}
+	rows, err := db.QueryContext(ctx, `
+		SELECT id, slug, name, COALESCE(summary, ''), COALESCE(aliases, ''), COALESCE(description, ''), COALESCE(myth, '')
+		FROM deities WHERE slug IS NOT NULL AND slug <> ''`)
+	if isUnknownColumn(err) || isMissingTable(err) {
+		log.Printf("catalog: 祭神の紹介の列がまだないので省く: %v", err)
+		return out, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	slugs := map[int64]string{}
+	if err := scanAll(rows, func() error {
+		var id int64
+		var slug, name, summary, aliases, description, myth string
+		if err := rows.Scan(&id, &slug, &name, &summary, &aliases, &description, &myth); err != nil {
+			return err
+		}
+		slugs[id] = slug
+		p := deityProfile{Summary: summary, Aliases: splitAliases(aliases), Description: splitParagraphs(description), Myth: splitParagraphs(myth)}
+		for _, ph := range photos[id] {
+			if ph.Alt == "" {
+				ph.Alt = name
+			}
+			p.Photos = append(p.Photos, ph)
+		}
+		out[slug] = p
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+
+	wrows, err := db.QueryContext(ctx, `
+		SELECT dw.deity_id, w.slug FROM deity_worry dw JOIN worries w ON w.id = dw.worry_id
+		ORDER BY w.sort_order, w.id`)
+	if isMissingTable(err) {
+		log.Printf("catalog: deity_worry がまだないので、ご利益なしで読む: %v", err)
+		return out, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := scanAll(wrows, func() error {
+		var id int64
+		var w string
+		if err := wrows.Scan(&id, &w); err != nil {
+			return err
+		}
+		if slug, ok := slugs[id]; ok {
+			p := out[slug]
+			p.Worries = append(p.Worries, w)
+			out[slug] = p
+		}
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// splitAliases は「・」や「、」で区切った別名を分ける
+func splitAliases(s string) []string {
+	out := []string{}
+	for _, a := range strings.FieldsFunc(s, func(r rune) bool { return r == '・' || r == '、' || r == ',' }) {
+		if a = strings.TrimSpace(a); a != "" {
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 // loadGroups は神社ごとのくくりを、くくりの並び順に読む

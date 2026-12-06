@@ -409,3 +409,16 @@ html[data-stale] main::before {
     animation: none;
   }
 }
+
+/* 写真の出典（components/PhotoCredits.tsx） */
+.pcredit {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  color: var(--muted);
+}
+.pcredit a {
+  color: inherit;
+  text-decoration: underline;
+}

@@ -1,8 +1,10 @@
 import { Link, useLoaderData } from "react-router";
 import type { DeityCount } from "../types";
+import Placeholder from "../components/Placeholder";
 import { usePageMeta } from "../pageMeta";
 import { deitiesDescription, LEADS } from "../descriptions";
 import "./AreasPage.css";
+import "./DeitiesPage.css";
 
 export default function DeitiesPage() {
   const deities = useLoaderData() as DeityCount[];
@@ -18,21 +20,21 @@ export default function DeitiesPage() {
         <p className="apage__lead">{LEADS.deities}</p>
       </div>
 
-      <section className="agroup" aria-label="祭神の一覧（祀っている神社の多い順）">
-        <ul className="agrid">
-          {deities.map((d) => (
-            <li key={d.slug}>
-              <Link to={`/deities/${d.slug}`} className="acard">
-                <b>
-                  {d.name}
-                  {d.kana && <small className="acard__kana">{d.kana}</small>}
-                </b>
-                <span>{d.count}件 ›</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <ul className="dgrid" aria-label="祭神の一覧（祀っている神社の多い順）">
+        {deities.map((d) => (
+          <li key={d.slug}>
+            <Link to={`/deities/${d.slug}`} className="dcard">
+              <Placeholder photo={d.image} label="" className="dcard__img" />
+              <span className="dcard__body">
+                <b>{d.name}</b>
+                {d.kana && <small>{d.kana}</small>}
+                {d.summary && <span className="dcard__summary">{d.summary}</span>}
+                <span className="dcard__count">祀る神社 {d.count}件 ›</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

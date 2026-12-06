@@ -109,3 +109,10 @@ describe("deityDescription", () => {
     expect(deityDescription(d)).toBe("菅原道真公（すがわらのみちざねこう）を祀る神社の一覧（2件）：湯島天満宮、亀戸天神社");
   });
 });
+
+describe("deityDescription（ひとこと紹介あり）", () => {
+  it("ひとこと紹介を先頭に付ける", () => {
+    const d = { name: "菅原道真公", summary: "学問の神様", items: [{ name: "湯島天満宮" }] } as DeityDetail;
+    expect(deityDescription(d)).toBe("学問の神様。菅原道真公を祀る神社の一覧（1件）：湯島天満宮");
+  });
+});
