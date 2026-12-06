@@ -114,18 +114,19 @@ export type DeityDetail = {
   slug: string;
   name: string;
   kana?: string;
+  // 以下は後から足した項目。frontend の書き出しは本番の API（古い backend のこともある）を読むので、ないこともある
   summary?: string;
-  aliases: string[];
+  aliases?: string[];
   /** どんな神様か（段落） */
-  description: string[];
+  description?: string[];
   /** 神話・伝承（段落） */
-  myth: string[];
+  myth?: string[];
   /** ご利益（悩み） */
-  worries: Option[];
+  worries?: Option[];
   /** 神様の画像（生成AIのイメージ画像など） */
-  images: Photo[];
+  images?: Photo[];
   /** 祀っている神社の写真 */
-  gallery: GalleryPhoto[];
+  gallery?: GalleryPhoto[];
   /** 祀っている神社（人気順） */
   items: ShrineItem[];
   /** 同じ神社に一緒に祀られている祭神 */

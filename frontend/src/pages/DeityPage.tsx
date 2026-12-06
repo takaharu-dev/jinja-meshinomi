@@ -11,7 +11,17 @@ import "./FeaturesPage.css";
 import "./ShrineListPage.css";
 
 export default function DeityPage() {
-  const d = useLoaderData() as DeityDetail;
+  const data = useLoaderData() as DeityDetail;
+  // 本番の backend がまだ古いと、後から足した項目がない（書き出しは本番の API を読む）
+  const d = {
+    ...data,
+    aliases: data.aliases ?? [],
+    description: data.description ?? [],
+    myth: data.myth ?? [],
+    worries: data.worries ?? [],
+    images: data.images ?? [],
+    gallery: data.gallery ?? [],
+  };
   usePageMeta({ title: `${d.name}｜どんな神様？祀る神社`, description: deityDescription(d), type: "article" });
   // 神様の画像がなければ、祀っている神社の写真をメインにする
   const main = d.images[0] ?? d.gallery[0] ?? null;

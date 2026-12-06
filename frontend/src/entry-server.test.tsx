@@ -101,6 +101,14 @@ describe("render", () => {
     expect(page.html).toContain("（CC BY-SA 4.0）");
   });
 
+  it("祭神ページは、後から足した項目のない古い API の返事でも描画できる", async () => {
+    const old = { slug: "ooyamakuinokami", name: "大山咋神", items: [], others: [] };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(old), { status: 200 })));
+    const page = await render("/deities/ooyamakuinokami", ORIGIN);
+    expect(page.status).toBe(200);
+    expect(page.html).toContain("<h1>大山咋神</h1>");
+  });
+
   it("API が落ちていたら 500（ビルドを止める）", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 502 })));
     vi.spyOn(console, "error").mockImplementation(() => {});
