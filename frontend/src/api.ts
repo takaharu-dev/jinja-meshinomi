@@ -1,4 +1,4 @@
-import type { AreaGroupCount, Feature, FeatureDetail, StationGroup, VisitLog, VisitLogDetail, ShrineDetail, ShrineListResponse, TopResponse } from "./types";
+import type { AreaGroupCount, DeityCount, DeityDetail, Feature, FeatureDetail, StationGroup, VisitLog, VisitLogDetail, ShrineDetail, ShrineListResponse, TopResponse } from "./types";
 
 export class NotFoundError extends Error {}
 
@@ -28,6 +28,11 @@ export const fetchShrine = (id: string, signal?: AbortSignal) =>
 export const fetchAreas = (signal?: AbortSignal) => get<AreaGroupCount[]>("/api/areas", signal);
 
 export const fetchStations = (signal?: AbortSignal) => get<StationGroup[]>("/api/stations", signal);
+
+export const fetchDeities = (signal?: AbortSignal) => get<DeityCount[]>("/api/deities", signal);
+
+export const fetchDeity = (slug: string, signal?: AbortSignal) =>
+  get<DeityDetail>(`/api/deities/${encodeURIComponent(slug)}`, signal);
 
 export const fetchFeatures = (signal?: AbortSignal) => get<Feature[]>("/api/features", signal);
 

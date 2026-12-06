@@ -66,6 +66,33 @@ describe("render", () => {
     expect(page.html).toContain("大山咋神（おおやまくいのかみ）");
   });
 
+  it("ご祭神は祭神ページへのリンクになり、祭神ページは神社の一覧を出す", async () => {
+    const shrine = {
+      id: "hie", name: "日枝神社", kana: "ひえじんじゃ",
+      worry: { slug: "career", label: "仕事・出世" }, area: { slug: "chiyoda", label: "千代田区" },
+      groups: [], deities: [{ name: "大山咋神", kana: "おおやまくいのかみ", slug: "ooyamakuinokami" }],
+      tags: [], catch: "", stations: "", address: "東京都千代田区永田町2-10-5",
+      mainPhoto: "", thumbs: [], images: [], days: [],
+      info: [{ label: "ご祭神", value: "大山咋神（おおやまくいのかみ）" }],
+      shops: [], sake: [], related: [], instagramUrl: "",
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(shrine), { status: 200 })));
+    let page = await render("/shrines/hie", ORIGIN);
+    expect(page.html).toContain('href="/deities/ooyamakuinokami"');
+
+    const deity = {
+      slug: "ooyamakuinokami", name: "大山咋神", kana: "おおやまくいのかみ",
+      items: [{ id: "hie", name: "日枝神社", worry: shrine.worry, area: shrine.area, stations: "", access: "", benefit: "", catch: "", afterVisit: "", goshuin: false }],
+      others: [],
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(deity), { status: 200 })));
+    page = await render("/deities/ooyamakuinokami", ORIGIN);
+    expect(page.status).toBe(200);
+    expect(page.html).toContain("大山咋神を祀る神社");
+    expect(page.html).toContain("日枝神社");
+    expect(page.head).toContain("<title>大山咋神を祀る神社｜神社めし呑み</title>");
+  });
+
   it("API が落ちていたら 500（ビルドを止める）", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 502 })));
     vi.spyOn(console, "error").mockImplementation(() => {});

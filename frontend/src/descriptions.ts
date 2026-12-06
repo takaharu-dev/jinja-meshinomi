@@ -1,11 +1,12 @@
 // 各ページの meta description。既存のデータとページ内の文言だけで組み立てる（新しい宣伝文句は作らない）
 import { formatDate } from "./date";
-import type { AreaGroupCount, Feature, FeatureDetail, ShrineDetail, ShrineListResponse, StationGroup, VisitLog, VisitLogDetail } from "./types";
+import type { AreaGroupCount, DeityCount, DeityDetail, Feature, FeatureDetail, ShrineDetail, ShrineListResponse, StationGroup, VisitLog, VisitLogDetail } from "./types";
 
 // ページ内のリード文（各ページの .apage__lead / .doc__lead と同じ）
 export const LEADS = {
   areas: "行きたいエリアを選ぶと、そのエリアの神社と参拝後のお店が見られます。",
   stations: "最寄り駅を選ぶと、その駅から行ける神社と参拝後のお店が見られます。",
+  deities: "神社に祀られている神様から、神社と参拝後のお店を探せます。",
   features: "悩みや気分に合わせて、神社と参拝後の一杯を選びました。",
   logs: "実際にお参りした神社と、帰りに寄ったお店の記録です。",
   about: "神社めし呑みは、悩んだ日に行きたい神社と、参拝のあとに寄りたいごはん・地酒のお店を紹介するサイトです。",
@@ -47,6 +48,17 @@ export function areasDescription(groups: AreaGroupCount[]): string {
 export function stationsDescription(groups: StationGroup[]): string {
   const stations = groups.flatMap((g) => g.stations).filter((s) => s.count > 0);
   return `${LEADS.stations}${list(stations.map((s) => s.name))}`;
+}
+
+/** 祭神一覧：リード文＋祀っている神社の多い神様 */
+export function deitiesDescription(deities: DeityCount[]): string {
+  return `${LEADS.deities}${list(deities.slice(0, 10).map((d) => `${d.name}（${d.count}件）`))}`;
+}
+
+/** 祭神：〇〇を祀る神社（〇件）：神社名、神社名、… */
+export function deityDescription(d: DeityDetail): string {
+  const names = d.items.slice(0, 10).map((s) => s.name);
+  return `${d.name}${d.kana ? `（${d.kana}）` : ""}を祀る神社の一覧（${d.items.length}件）${names.length ? `：${list(names)}` : "。"}`;
 }
 
 /** 特集一覧：リード文＋「特集のタイトル」 */

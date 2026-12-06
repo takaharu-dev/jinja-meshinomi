@@ -7,9 +7,11 @@ import {
   logsDescription,
   shrineDescription,
   shrineListDescription,
+  deitiesDescription,
+  deityDescription,
   stationsDescription,
 } from "./descriptions";
-import type { FeatureDetail, ShrineDetail, ShrineListResponse, VisitLogDetail } from "./types";
+import type { DeityCount, DeityDetail, FeatureDetail, ShrineDetail, ShrineListResponse, VisitLogDetail } from "./types";
 
 const atago = {
   name: "愛宕神社",
@@ -89,5 +91,21 @@ describe("詳細ページ", () => {
       body: ["（ここに本文が入ります）"],
     } as VisitLogDetail;
     expect(logDescription(l)).toBe("2026年10月24日に日枝神社（千代田区）をお参りした記録です。「日枝神社 → 赤坂で軽く一杯」");
+  });
+});
+
+describe("deitiesDescription", () => {
+  it("リード文＋祀っている神社の多い神様", () => {
+    const list = [{ slug: "a", name: "天照大御神", count: 12 }, { slug: "b", name: "菅原道真公", count: 9 }] as DeityCount[];
+    expect(deitiesDescription(list)).toBe(
+      "神社に祀られている神様から、神社と参拝後のお店を探せます。天照大御神（12件）、菅原道真公（9件）",
+    );
+  });
+});
+
+describe("deityDescription", () => {
+  it("〇〇（読み）を祀る神社の一覧（件数）：神社名", () => {
+    const d = { name: "菅原道真公", kana: "すがわらのみちざねこう", items: [{ name: "湯島天満宮" }, { name: "亀戸天神社" }] } as DeityDetail;
+    expect(deityDescription(d)).toBe("菅原道真公（すがわらのみちざねこう）を祀る神社の一覧（2件）：湯島天満宮、亀戸天神社");
   });
 });

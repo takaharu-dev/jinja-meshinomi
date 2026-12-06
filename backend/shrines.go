@@ -169,6 +169,17 @@ func singleOptions(opts []Option, selected string, hasAny func(slug string) bool
 	return out
 }
 
+// item は一覧に出す1件分
+func (s Shrine) item() ShrineItem {
+	w, _ := findOption(worries, s.Worry)
+	a, _ := findOption(areas, s.Area)
+	return ShrineItem{
+		ID: s.ID, Name: s.Name, Worry: Option{Slug: w.Slug, Label: w.Label}, Area: a,
+		Stations: s.Stations, Access: s.Access(), Benefit: s.Benefit, Catch: s.Catch,
+		AfterVisit: s.AfterVisit, Goshuin: s.Has("goshuin"), Image: s.mainImage(),
+	}
+}
+
 func buildShrineList(q listQuery) ShrineListResponse {
 	matched := []Shrine{}
 	for _, s := range shrines {
@@ -192,13 +203,7 @@ func buildShrineList(q listQuery) ShrineListResponse {
 
 	items := make([]ShrineItem, 0, len(matched))
 	for _, s := range matched {
-		w, _ := findOption(worries, s.Worry)
-		a, _ := findOption(areas, s.Area)
-		items = append(items, ShrineItem{
-			ID: s.ID, Name: s.Name, Worry: Option{Slug: w.Slug, Label: w.Label}, Area: a,
-			Stations: s.Stations, Access: s.Access(), Benefit: s.Benefit, Catch: s.Catch,
-			AfterVisit: s.AfterVisit, Goshuin: s.Has("goshuin"), Image: s.mainImage(),
-		})
+		items = append(items, s.item())
 	}
 
 	var f Filters

@@ -302,3 +302,10 @@
     flex: 1;
   }
 }
+
+/* ご祭神から祭神ページへのリンク */
+.dpage .tbl td a {
+  color: var(--shu);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

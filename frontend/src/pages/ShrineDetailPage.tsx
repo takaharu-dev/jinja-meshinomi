@@ -1,6 +1,6 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { Link, useLoaderData } from "react-router";
-import type { InfoRow, ShrineDetail } from "../types";
+import type { Deity, InfoRow, ShrineDetail } from "../types";
 import Placeholder from "../components/Placeholder";
 import SaveButton from "../components/SaveButton";
 import { usePageMeta } from "../pageMeta";
@@ -22,18 +22,35 @@ export default function ShrineDetailPage() {
   return <Detail key={d.id} d={d} />;
 }
 
-function Table({ rows }: { rows: InfoRow[] }) {
+function Table({ rows, deities }: { rows: InfoRow[]; deities?: Deity[] }) {
   return (
     <table className="tbl">
       <tbody>
         {rows.map((r) => (
           <tr key={r.label}>
             <th scope="row">{r.label}</th>
-            <td>{r.value}</td>
+            <td>{r.label === "ご祭神" && deities?.length ? <DeityLinks deities={deities} /> : r.value}</td>
           </tr>
         ))}
       </tbody>
     </table>
+  );
+}
+
+/** ご祭神。祭神ページがある神様はリンクにする */
+function DeityLinks({ deities }: { deities: Deity[] }) {
+  return (
+    <>
+      {deities.map((g, i) => {
+        const label = g.kana ? `${g.name}（${g.kana}）` : g.name;
+        return (
+          <span key={g.name}>
+            {i > 0 && "・"}
+            {g.slug ? <Link to={`/deities/${g.slug}`}>{label}</Link> : label}
+          </span>
+        );
+      })}
+    </>
   );
 }
 
@@ -147,7 +164,7 @@ function Detail({ d }: { d: ShrineDetail }) {
 
           <section id="d-info">
             <h2 className="st">神社の情報</h2>
-            <Table rows={d.info} />
+            <Table rows={d.info} deities={d.deities} />
           </section>
 
           <section id="d-shops">

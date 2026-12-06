@@ -39,6 +39,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
 const SP_LINKS: FooterLink[] = [
   { label: "悩みから探す", to: "/shrines" },
   { label: "エリアから探す", to: "/areas" },
+  { label: "神様から探す", to: "/deities" },
   { label: "このサイトについて", to: "/about" },
   { label: "Instagram", to: INSTAGRAM_URL },
 ];
