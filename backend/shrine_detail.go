@@ -14,9 +14,10 @@ type InfoRow struct {
 }
 
 type RelatedShrine struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	Area string `json:"area"`
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Area  string `json:"area"`
+	Image *Photo `json:"image,omitempty"`
 }
 
 type ShrineDetail struct {
@@ -70,7 +71,7 @@ func relatedShrines(s Shrine, n int) []RelatedShrine {
 	})
 	out := []RelatedShrine{}
 	for _, o := range cands[:min(n, len(cands))] {
-		out = append(out, RelatedShrine{ID: o.ID, Name: o.Name, Area: label(areas, o.Area)})
+		out = append(out, RelatedShrine{ID: o.ID, Name: o.Name, Area: label(areas, o.Area), Image: o.mainImage()})
 	}
 	return out
 }
@@ -86,25 +87,24 @@ func buildShrineDetail(s Shrine) ShrineDetail {
 		}
 	}
 
-	info := []InfoRow{{Label: "ご利益", Value: s.Benefit}}
+	// データが入っていない行やブロックは出さない（仮の文字を表示しない）
+	info := []InfoRow{}
+	if s.Benefit != "" {
+		info = append(info, InfoRow{Label: "ご利益", Value: s.Benefit})
+	}
 	if len(s.Deities) > 0 {
 		info = append(info, InfoRow{Label: "ご祭神", Value: deityNames(s.Deities)})
 	}
 	if s.Highlight != "" {
 		info = append(info, InfoRow{Label: "見どころ", Value: s.Highlight})
 	}
-	goshuin := "公式サイトで確認"
 	if s.Has("goshuin") {
-		goshuin = "あり（受付時間は公式サイトで確認）"
+		info = append(info, InfoRow{Label: "御朱印", Value: "あり（受付時間は公式サイトで確認）"})
 	}
-	info = append(info,
-		InfoRow{Label: "御朱印", Value: goshuin},
-		InfoRow{Label: "参拝時間", Value: "公式サイトで確認"},
-	)
 
 	shops := s.Shops
-	if len(shops) == 0 {
-		shops = defaultShops()
+	if shops == nil {
+		shops = []Shop{}
 	}
 
 	mainPhoto := "メイン写真"
@@ -112,20 +112,16 @@ func buildShrineDetail(s Shrine) ShrineDetail {
 		mainPhoto = "メイン写真（" + s.MainPhoto + "）"
 	}
 
-	sake := []InfoRow{
-		{Label: "御神酒", Value: "授与の有無は公式サイトで確認"},
-		{Label: "おすすめ", Value: "◯◯（銘柄が入ります）"},
-		{Label: "飲めるお店", Value: s.AfterVisit},
-	}
+	sake := []InfoRow{}
 	if s.Sake != nil {
-		omiki := "授与の有無は公式サイトで確認"
 		if s.Sake.HasOmiki {
-			omiki = "あり"
+			sake = append(sake, InfoRow{Label: "御神酒", Value: "あり"})
 		}
-		sake = []InfoRow{{Label: "御神酒", Value: omiki}}
 		if s.Sake.Brand != "" {
 			sake = append(sake, InfoRow{Label: "おすすめ", Value: s.Sake.Brand})
 		}
+	}
+	if len(sake) > 0 && s.AfterVisit != "" {
 		sake = append(sake, InfoRow{Label: "飲めるお店", Value: s.AfterVisit})
 	}
 

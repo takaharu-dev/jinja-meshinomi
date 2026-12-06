@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -36,10 +37,21 @@ func TestShrineDetail(t *testing.T) {
 }
 
 func TestShrineDetailDefaults(t *testing.T) {
-	// 見どころ・お店が未入力の神社でも、仮置きで埋まる
+	// 見どころ・お店などが未入力なら、仮の文字で埋めずに出さない
 	d := buildShrineDetail(shrineByID("koami"))
-	if len(d.Shops) == 0 {
-		t.Error("shops should fall back to placeholders")
+	if d.Shops == nil || len(d.Shops) != 0 {
+		t.Errorf("お店が未入力なら空の配列（JSON で null にしない）: %#v", d.Shops)
+	}
+	if d.Sake == nil || len(d.Sake) != 0 {
+		t.Errorf("地酒が未入力なら空の配列: %#v", d.Sake)
+	}
+	for _, row := range d.Info {
+		if strings.Contains(row.Value, "公式サイトで確認") && row.Label != "御朱印" {
+			t.Errorf("仮の行を出さない: %+v", row)
+		}
+		if row.Label == "参拝時間" {
+			t.Errorf("参拝時間は未入力なので出さない: %+v", row)
+		}
 	}
 	for _, row := range d.Info {
 		if row.Label == "見どころ" {
