@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { Link, useLoaderData } from "react-router";
 import type { Deity, InfoRow, ShrineDetail } from "../types";
 import Placeholder from "../components/Placeholder";
@@ -18,16 +18,27 @@ const TABS = [
 
 export default function ShrineDetailPage() {
   const d = useLoaderData() as ShrineDetail;
-  usePageMeta({ title: d.name, description: shrineDescription(d), type: "article" });
+  usePageMeta({
+    title: d.name,
+    description: shrineDescription(d),
+    type: "article",
+  });
   // 関連する神社へ移動したときにタブの状態などをリセットする
   return <Detail key={d.id} d={d} />;
 }
 
+/** 値が入っていない行は出さない */
+function visibleRows(rows: InfoRow[]): InfoRow[] {
+  return rows.filter((r) => r.value?.trim());
+}
+
 function Table({ rows, deities }: { rows: InfoRow[]; deities?: Deity[] }) {
+  const shown = visibleRows(rows);
+  if (shown.length === 0) return null;
   return (
     <table className="tbl">
       <tbody>
-        {rows.map((r) => (
+        {shown.map((r) => (
           <tr key={r.label}>
             <th scope="row">{r.label}</th>
             <td>{r.label === "ご祭神" && deities?.length ? <DeityLinks deities={deities} /> : r.value}</td>
@@ -73,10 +84,23 @@ function useActiveSection(ids: string[]) {
   return [active, setActive] as const;
 }
 
-const TAB_IDS = TABS.map((t) => t.id);
-
 function Detail({ d }: { d: ShrineDetail }) {
-  const [active, setActive] = useActiveSection(TAB_IDS);
+  // データが入っていないブロックは出さない（タブからも外す）
+  const images = d.images ?? [];
+  const info = visibleRows(d.info);
+  const shops = d.shops ?? [];
+  const sake = visibleRows(d.sake ?? []);
+  const shown: Record<string, boolean> = {
+    "d-info": info.length > 0,
+    "d-shops": shops.length > 0,
+    "d-sake": sake.length > 0,
+    "d-access": true,
+    "d-reel": true,
+  };
+  const tabs = TABS.filter((t) => shown[t.id]);
+  const tabKey = tabs.map((t) => t.id).join(",");
+  const tabIds = useMemo(() => tabKey.split(","), [tabKey]);
+  const [active, setActive] = useActiveSection(tabIds);
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.address)}`;
 
   const jump = (id: string) => (e: MouseEvent) => {
@@ -101,7 +125,9 @@ function Detail({ d }: { d: ShrineDetail }) {
                 </span>
               ))}
               {d.tags.map((t) => (
-                <span key={t} className="tag">{t}</span>
+                <span key={t} className="tag">
+                  {t}
+                </span>
               ))}
             </div>
             <h1>
@@ -118,7 +144,7 @@ function Detail({ d }: { d: ShrineDetail }) {
 
       <nav className="dtabs" aria-label="このページの内容">
         <div className="container">
-          {TABS.map((t) => (
+          {tabs.map((t) => (
             <a key={t.id} href={`#${t.id}`} aria-current={active === t.id ? "true" : undefined} onClick={jump(t.id)}>
               {t.label}
             </a>
@@ -128,30 +154,19 @@ function Detail({ d }: { d: ShrineDetail }) {
 
       <div className="container dbody">
         <div className="dmain">
-          <div className="gal">
-            {d.images && d.images.length > 0 ? (
-              <>
-                <Placeholder photo={d.images[0]} className="gal__big" priority />
-                {d.images.length > 1 && (
-                  <div className="gal__th">
-                    {d.images.slice(1, 6).map((p) => (
-                      <Placeholder key={p.url} photo={p} />
-                    ))}
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                <Placeholder label={d.mainPhoto} className="gal__big" />
+          {images.length > 0 && (
+            <div className="gal">
+              <Placeholder photo={images[0]} className="gal__big" priority />
+              {images.length > 1 && (
                 <div className="gal__th">
-                  {d.thumbs.map((t) => (
-                    <Placeholder key={t} label={t} />
+                  {images.slice(1, 6).map((p) => (
+                    <Placeholder key={p.url} photo={p} />
                   ))}
                 </div>
-              </>
-            )}
-          </div>
-          <PhotoCredits photos={d.images?.slice(0, 6) ?? []} />
+              )}
+            </div>
+          )}
+          <PhotoCredits photos={images.slice(0, 6)} />
 
           {d.days.length > 0 && (
             <section>
@@ -164,37 +179,43 @@ function Detail({ d }: { d: ShrineDetail }) {
             </section>
           )}
 
-          <section id="d-info">
-            <h2 className="st">神社の情報</h2>
-            <Table rows={d.info} deities={d.deities} />
-          </section>
+          {shown["d-info"] && (
+            <section id="d-info">
+              <h2 className="st">神社の情報</h2>
+              <Table rows={info} deities={d.deities} />
+            </section>
+          )}
 
-          <section id="d-shops">
-            <h2 className="st">参拝のあとは、この一杯</h2>
-            <div className="shops">
-              {d.shops.map((s, i) => (
-                <div key={i} className="shop">
-                  <Placeholder label="お店の写真" />
-                  <div>
-                    <b>{s.name}</b>
-                    <Table
-                      rows={[
-                        { label: "ジャンル", value: s.genre },
-                        { label: "神社から", value: s.distance },
-                        { label: "予算", value: s.budget },
-                        { label: "おすすめ", value: s.recommend },
-                      ]}
-                    />
+          {shown["d-shops"] && (
+            <section id="d-shops">
+              <h2 className="st">参拝のあとは、この一杯</h2>
+              <div className="shops">
+                {shops.map((s, i) => (
+                  <div key={i} className="shop">
+                    <Placeholder label="お店の写真" />
+                    <div>
+                      <b>{s.name}</b>
+                      <Table
+                        rows={[
+                          { label: "ジャンル", value: s.genre },
+                          { label: "神社から", value: s.distance },
+                          { label: "予算", value: s.budget },
+                          { label: "おすすめ", value: s.recommend },
+                        ]}
+                      />
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          </section>
+                ))}
+              </div>
+            </section>
+          )}
 
-          <section id="d-sake">
-            <h2 className="st">地酒・御神酒</h2>
-            <Table rows={d.sake} />
-          </section>
+          {shown["d-sake"] && (
+            <section id="d-sake">
+              <h2 className="st">地酒・御神酒</h2>
+              <Table rows={sake} />
+            </section>
+          )}
 
           <section id="d-access">
             <h2 className="st">アクセス</h2>
@@ -221,9 +242,7 @@ function Detail({ d }: { d: ShrineDetail }) {
         <aside className="dside">
           <div className="abox">
             <b>{d.name}</b>
-            <small>
-              {d.stations}｜{d.area.label}
-            </small>
+            <small>{[d.stations, d.area.label].filter(Boolean).join("｜")}</small>
             <a className="btn" href={d.instagramUrl} target="_blank" rel="noopener noreferrer">
               リールで雰囲気を見る
             </a>
@@ -234,7 +253,7 @@ function Detail({ d }: { d: ShrineDetail }) {
               <h2>この神社を見た人はこんな神社も見ています</h2>
               {d.related.map((r) => (
                 <Link key={r.id} to={`/shrines/${r.id}`}>
-                  <Placeholder label="" />
+                  <Placeholder label="" photo={r.image} />
                   <span>
                     <b>{r.name}</b>
                     <small>{r.area}</small>

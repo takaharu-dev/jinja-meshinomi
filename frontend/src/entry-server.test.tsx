@@ -66,6 +66,31 @@ describe("render", () => {
     expect(page.html).toContain("大山咋神（おおやまくいのかみ）");
   });
 
+  it("神社の詳細で、データが入っていないブロックと行は出さない（タブからも外す）", async () => {
+    const detail = {
+      id: "koami", name: "小網神社", kana: "こあみじんじゃ",
+      worry: { slug: "money", label: "金運" }, area: { slug: "chuo", label: "中央区" },
+      groups: [], deities: [], tags: [], catch: "", stations: "", address: "東京都中央区日本橋小網町16-23",
+      mainPhoto: "メイン写真", thumbs: ["境内"], images: [], days: [],
+      info: [{ label: "ご利益", value: "金運" }, { label: "参拝時間", value: "" }],
+      shops: [], sake: [],
+      related: [{ id: "hie", name: "日枝神社", area: "千代田区", image: { url: "https://img.example/hie.webp", alt: "日枝神社" } }],
+      instagramUrl: "",
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(detail), { status: 200 })));
+
+    const page = await render("/shrines/koami", ORIGIN);
+    expect(page.status).toBe(200);
+    expect(page.html).toContain('id="d-info"');
+    expect(page.html).not.toContain('id="d-shops"');
+    expect(page.html).not.toContain('id="d-sake"');
+    expect(page.html).not.toContain('href="#d-shops"');
+    expect(page.html).not.toContain("参拝時間");
+    expect(page.html).not.toContain("最寄り駅");
+    expect(page.html).not.toContain("メイン写真");
+    expect(page.html).toContain('src="https://img.example/hie.webp"');
+  });
+
   it("ご祭神は祭神ページへのリンクになり、祭神ページは神社の一覧を出す", async () => {
     const shrine = {
       id: "hie", name: "日枝神社", kana: "ひえじんじゃ",

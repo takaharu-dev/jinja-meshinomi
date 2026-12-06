@@ -271,9 +271,4 @@ var worryDays = map[string][]string{
 // 写真が入るまでのサムネイルの説明
 var galleryThumbs = []string{"境内", "御朱印", "お店", "地酒", "料理"}
 
-func defaultShops() []Shop {
-	return []Shop{
-		{Name: "店名が入ります", Genre: "和食・日本酒", Distance: "徒歩◯分", Budget: "◯◯円〜", Recommend: "◯◯と日本酒"},
-		{Name: "店名が入ります", Genre: "居酒屋", Distance: "徒歩◯分", Budget: "◯◯円〜", Recommend: "◯◯と地酒"},
-	}
-}
+

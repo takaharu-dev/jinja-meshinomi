@@ -68,7 +68,7 @@ export type InfoRow = { label: string; value: string };
 
 export type Shop = { name: string; genre: string; distance: string; budget: string; recommend: string };
 
-export type RelatedShrine = { id: string; name: string; area: string };
+export type RelatedShrine = { id: string; name: string; area: string; image?: Photo | null };
 
 /** 祀られている神様 */
 export type Deity = { name: string; kana?: string; slug?: string };
