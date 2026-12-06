@@ -138,7 +138,11 @@ INSERT INTO photos (photoable_type, photoable_id, path, caption, sort_order) VAL
   ('shrine', 1, 'photos/atago-1.jpg', '出世の石段', 1),
   ('visit_log', 1, 'photos/hie-log.jpg', '赤坂の夜', 1),
   ('shop', 1, 'photos/shop.jpg', 'お店', 1);
-INSERT INTO deities (id, name, slug, kana) VALUES (1, '火産霊命', 'homusubinomikoto', 'ほむすびのみこと'), (2, '豊受大神', NULL, NULL), (3, '大山咋神', 'ooyamakuinokami', 'おおやまくいのかみ');
+INSERT INTO photos (photoable_type, photoable_id, path, caption, credit, license, source_url, sort_order) VALUES
+  ('deity', 1, 'photos/homusubi.webp', NULL, '生成AIで作成', NULL, NULL, 1),
+  ('shrine', 1, 'photos/atago-3.webp', '愛宕神社の社殿', 'Example Author', 'CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:Atago.jpg', 3);
+INSERT INTO deities (id, name, slug, kana, summary, aliases, description, myth) VALUES (1, '火産霊命', 'homusubinomikoto', 'ほむすびのみこと', '火の神', '軻遇突智・火之迦具土神', '一段落目\n\n二段落目', '神話'), (2, '豊受大神', NULL, NULL, NULL, NULL, NULL, NULL), (3, '大山咋神', 'ooyamakuinokami', 'おおやまくいのかみ', NULL, NULL, NULL, NULL);
+INSERT INTO deity_worry (deity_id, worry_id) VALUES (1, 3), (1, 1);
 INSERT INTO shrine_deity (shrine_id, deity_id, sort_order) VALUES (1, 2, 2), (1, 1, 1), (2, 3, 0);
 INSERT INTO shrine_groups (id, slug, name, sort_order) VALUES (1, 'jingu', '神宮', 2), (2, 'tokyo-jissha', '東京十社', 1);
 INSERT INTO shrine_shrine_group (shrine_id, shrine_group_id) VALUES (2, 1), (2, 2), (3, 2);
@@ -147,7 +151,7 @@ INSERT INTO shrine_shrine_group (shrine_id, shrine_group_id) VALUES (2, 1), (2, 
 // useCatalog は DB から読んだデータで API の変数を置き換え、テストの後に元に戻す
 func useCatalog(t *testing.T, db *sql.DB) *catalog {
 	t.Helper()
-	orig := catalog{worries, worryDays, areas, areaGroups, shrines, featureDefs, logDefs}
+	orig := catalog{worries, worryDays, areas, areaGroups, shrines, featureDefs, logDefs, deityProfiles}
 	t.Cleanup(func() { orig.apply() })
 	c, err := loadCatalog(context.Background(), db)
 	if err != nil {
@@ -199,7 +203,7 @@ func TestLoadCatalogFromDB(t *testing.T) {
 	if atago.Sake == nil || !atago.Sake.HasOmiki || atago.Sake.Brand != "澤乃井" {
 		t.Errorf("地酒: %+v", atago.Sake)
 	}
-	if len(atago.Photos) != 2 || atago.Photos[0] != (Photo{URL: "https://img.example.test/photos/atago-1.jpg", Alt: "出世の石段"}) || atago.Photos[1].Alt != "愛宕神社" {
+	if len(atago.Photos) != 3 || atago.Photos[0] != (Photo{URL: "https://img.example.test/photos/atago-1.jpg", Alt: "出世の石段"}) || atago.Photos[1].Alt != "愛宕神社" {
 		t.Errorf("写真（並び順・説明がなければ神社名）: %+v", atago.Photos)
 	}
 
@@ -261,7 +265,7 @@ func TestAPIFromDB(t *testing.T) {
 
 	var d ShrineDetail
 	getJSON(t, mux, "/api/shrines/atago", &d)
-	if len(d.Images) != 2 || d.MainPhoto != "メイン写真（出世の石段）" || len(d.Days) != 2 {
+	if len(d.Images) != 3 || d.MainPhoto != "メイン写真（出世の石段）" || len(d.Days) != 2 {
 		t.Errorf("詳細: images=%v mainPhoto=%q days=%v", d.Images, d.MainPhoto, d.Days)
 	}
 	if len(d.Sake) != 3 || d.Sake[0].Value != "あり" || d.Sake[1].Value != "澤乃井" {
@@ -318,6 +322,82 @@ func TestLoadCatalogWithoutDeitySlug(t *testing.T) {
 	}
 }
 
+func TestDeityProfileFromDB(t *testing.T) {
+	useCatalog(t, openTestDB(t))
+	mux := newMux("")
+	var d DeityDetail
+	if code := getJSON(t, mux, "/api/deities/homusubinomikoto", &d); code != http.StatusOK {
+		t.Fatalf("status = %d", code)
+	}
+	if d.Summary != "火の神" || len(d.Aliases) != 2 || d.Aliases[1] != "火之迦具土神" || len(d.Description) != 2 || len(d.Myth) != 1 {
+		t.Errorf("紹介: %+v", d)
+	}
+	if len(d.Worries) != 2 || d.Worries[0].Slug != "career" || d.Worries[1].Slug != "money" {
+		t.Errorf("ご利益（悩みの並び順）: %+v", d.Worries)
+	}
+	if len(d.Images) != 1 || d.Images[0].Alt != "火産霊命" || d.Images[0].Credit != "生成AIで作成" {
+		t.Errorf("神様の画像（説明がなければ神様の名前）: %+v", d.Images)
+	}
+	if len(d.Gallery) != 1 || d.Gallery[0].Shrine.ID != "atago" {
+		t.Errorf("ギャラリー（祀っている神社の写真）: %+v", d.Gallery)
+	}
+
+	var list []DeityCount
+	getJSON(t, mux, "/api/deities", &list)
+	for _, c := range list {
+		if c.Slug == "homusubinomikoto" && (c.Summary != "火の神" || c.Image == nil) {
+			t.Errorf("一覧のカードにひとこと紹介と画像: %+v", c)
+		}
+	}
+
+	var sd ShrineDetail
+	getJSON(t, mux, "/api/shrines/atago", &sd)
+	if len(sd.Images) != 3 || sd.Images[2].License != "CC BY-SA 4.0" || sd.Images[2].SourceURL == "" || sd.Images[0].Credit != "" {
+		t.Errorf("写真の出典: %+v", sd.Images)
+	}
+}
+
+// 管理画面で紹介の列・deity_worry・写真の出典を足す前の DB でも読める
+func TestLoadCatalogWithoutDeityProfileColumns(t *testing.T) {
+	db := openTestDB(t)
+	for _, q := range []string{
+		"ALTER TABLE deities DROP COLUMN summary, DROP COLUMN aliases, DROP COLUMN description, DROP COLUMN myth",
+		"DROP TABLE deity_worry",
+		"ALTER TABLE photos DROP COLUMN credit, DROP COLUMN license, DROP COLUMN source_url",
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c, err := loadCatalog(context.Background(), db)
+	if err != nil {
+		t.Fatalf("列やテーブルがなくても読める: %v", err)
+	}
+	if len(c.deityProfiles) != 0 || len(c.shrines[1].Photos) != 3 {
+		t.Errorf("紹介なし・写真は読める: %+v / %+v", c.deityProfiles, c.shrines[1].Photos)
+	}
+}
+
+func TestLoadDeityProfilesWithoutDeityWorry(t *testing.T) {
+	db := openTestDB(t)
+	if _, err := db.Exec("DROP TABLE deity_worry"); err != nil {
+		t.Fatal(err)
+	}
+	c, err := loadCatalog(context.Background(), db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := c.deityProfiles["homusubinomikoto"]; p.Summary != "火の神" || len(p.Worries) != 0 {
+		t.Errorf("紹介は読めてご利益は空: %+v", p)
+	}
+}
+
+func TestSplitAliases(t *testing.T) {
+	if got := splitAliases(" 天神さま・天満大自在天神、菅公 ,"); len(got) != 3 || got[2] != "菅公" {
+		t.Errorf("aliases = %q", got)
+	}
+}
+
 func TestDeitiesFromDB(t *testing.T) {
 	useCatalog(t, openTestDB(t))
 	mux := newMux("")
@@ -346,7 +426,7 @@ func TestIsMissingTable(t *testing.T) {
 
 func TestCatalogStoreRefresh(t *testing.T) {
 	db := openTestDB(t)
-	orig := catalog{worries, worryDays, areas, areaGroups, shrines, featureDefs, logDefs}
+	orig := catalog{worries, worryDays, areas, areaGroups, shrines, featureDefs, logDefs, deityProfiles}
 	t.Cleanup(func() { orig.apply() })
 
 	h := withCatalog(db, newMux(""))

@@ -2,7 +2,8 @@
 export type Option = { slug: string; label: string; icon?: string };
 
 /** 写真（url は Cloudflare R2 の公開 URL、alt は説明） */
-export type Photo = { url: string; alt: string };
+/** 写真。credit・license・sourceUrl はフリー素材・生成AIの画像のときだけ（自分で撮った写真は空） */
+export type Photo = { url: string; alt: string; credit?: string; license?: string; sourceUrl?: string };
 
 // ---------- TOP（backend/top.go） ----------
 export type ShrineCard = {
@@ -104,12 +105,28 @@ export type AreaCount = { slug: string; label: string; count: number };
 export type AreaGroupCount = { name: string; areas: AreaCount[] };
 
 // ---------- 祭神（backend/deities.go） ----------
-export type DeityCount = { slug: string; name: string; kana?: string; count: number };
+export type DeityCount = { slug: string; name: string; kana?: string; count: number; summary?: string; image?: Photo };
+
+/** 祭神ページのギャラリーの1枚（その神様を祀る神社の写真） */
+export type GalleryPhoto = Photo & { shrine: RelatedShrine };
 
 export type DeityDetail = {
   slug: string;
   name: string;
   kana?: string;
+  // 以下は後から足した項目。frontend の書き出しは本番の API（古い backend のこともある）を読むので、ないこともある
+  summary?: string;
+  aliases?: string[];
+  /** どんな神様か（段落） */
+  description?: string[];
+  /** 神話・伝承（段落） */
+  myth?: string[];
+  /** ご利益（悩み） */
+  worries?: Option[];
+  /** 神様の画像（生成AIのイメージ画像など） */
+  images?: Photo[];
+  /** 祀っている神社の写真 */
+  gallery?: GalleryPhoto[];
   /** 祀っている神社（人気順） */
   items: ShrineItem[];
   /** 同じ神社に一緒に祀られている祭神 */

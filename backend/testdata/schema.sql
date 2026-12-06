@@ -136,6 +136,9 @@ CREATE TABLE photos (
   photoable_id BIGINT UNSIGNED NOT NULL,
   path VARCHAR(255) NOT NULL,
   caption VARCHAR(255) NULL,
+  credit VARCHAR(255) NULL,
+  license VARCHAR(255) NULL,
+  source_url VARCHAR(2048) NULL,
   sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
   created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL
 );
@@ -144,6 +147,10 @@ CREATE TABLE deities (
   name VARCHAR(255) NOT NULL UNIQUE,
   slug VARCHAR(255) NULL UNIQUE,
   kana VARCHAR(255) NULL,
+  summary VARCHAR(255) NULL,
+  aliases VARCHAR(255) NULL,
+  description TEXT NULL,
+  myth TEXT NULL,
   created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL
 );
 CREATE TABLE shrine_deity (
@@ -168,4 +175,11 @@ CREATE TABLE shrine_shrine_group (
   shrine_group_id BIGINT UNSIGNED NOT NULL,
   created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
   UNIQUE (shrine_id, shrine_group_id)
+);
+CREATE TABLE deity_worry (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  deity_id BIGINT UNSIGNED NOT NULL,
+  worry_id BIGINT UNSIGNED NOT NULL,
+  created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
+  UNIQUE (deity_id, worry_id)
 );

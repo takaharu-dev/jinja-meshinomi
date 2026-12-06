@@ -2,6 +2,7 @@ import { useEffect, useState, type MouseEvent } from "react";
 import { Link, useLoaderData } from "react-router";
 import type { Deity, InfoRow, ShrineDetail } from "../types";
 import Placeholder from "../components/Placeholder";
+import PhotoCredits from "../components/PhotoCredits";
 import SaveButton from "../components/SaveButton";
 import { usePageMeta } from "../pageMeta";
 import { shrineDescription } from "../descriptions";
@@ -150,6 +151,7 @@ function Detail({ d }: { d: ShrineDetail }) {
               </>
             )}
           </div>
+          <PhotoCredits photos={d.images?.slice(0, 6) ?? []} />
 
           {d.days.length > 0 && (
             <section>

@@ -55,10 +55,16 @@ export function deitiesDescription(deities: DeityCount[]): string {
   return `${LEADS.deities}${list(deities.slice(0, 10).map((d) => `${d.name}（${d.count}件）`))}`;
 }
 
-/** 祭神：〇〇を祀る神社（〇件）：神社名、神社名、… */
+/** 祭神：ひとこと紹介。〇〇（読み）を祀る神社（〇件）：神社名、神社名、… */
 export function deityDescription(d: DeityDetail): string {
   const names = d.items.slice(0, 10).map((s) => s.name);
-  return `${d.name}${d.kana ? `（${d.kana}）` : ""}を祀る神社の一覧（${d.items.length}件）${names.length ? `：${list(names)}` : "。"}`;
+  return [
+    d.summary && `${d.summary}。`,
+    `${d.name}${d.kana ? `（${d.kana}）` : ""}を祀る神社の一覧（${d.items.length}件）`,
+    names.length ? `：${list(names)}` : "。",
+  ]
+    .filter(Boolean)
+    .join("");
 }
 
 /** 特集一覧：リード文＋「特集のタイトル」 */

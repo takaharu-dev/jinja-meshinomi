@@ -1,0 +1,149 @@
+/* 祭神の一覧のカード */
+.dgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dcard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+a.dcard:hover {
+  border-color: var(--shu);
+}
+.dcard .dcard__img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  height: auto;
+  border-radius: 0;
+}
+.dcard__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px 14px;
+}
+.dcard__body b {
+  font-size: 16px;
+}
+.dcard__body small {
+  font-size: 11px;
+  color: var(--sub);
+}
+.dcard__summary {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.dcard__count {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--shu);
+}
+
+@media (max-width: 767px) {
+  .dgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+/* 祭神ページ */
+.dhero {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 28px;
+  align-items: start;
+  margin-bottom: 28px;
+}
+.dhero .dhero__img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  border-radius: 8px;
+}
+.dhero h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 900;
+}
+.dhero__kana {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--sub);
+}
+.dhero__aliases {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+.dhero__summary {
+  margin: 14px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+.dhero__worries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.dgallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dsec {
+  margin-bottom: 32px;
+}
+.dgallery a {
+  display: block;
+  position: relative;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.dgallery .ph {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  height: auto;
+}
+.dgallery__name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 18px 10px 8px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.dtext p {
+  margin: 0 0 1em;
+  line-height: 1.9;
+}
+
+@media (max-width: 767px) {
+  .dhero {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .dhero h1 {
+    font-size: 24px;
+  }
+  .dgallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -89,8 +89,11 @@ type Shop struct {
 
 // Photo は写真の URL と説明（img の alt）
 type Photo struct {
-	URL string `json:"url"`
-	Alt string `json:"alt"`
+	URL       string `json:"url"`
+	Alt       string `json:"alt"`
+	Credit    string `json:"credit,omitempty"`    // 撮影者・作者（フリー素材・生成AIのとき。自分で撮った写真は空）
+	License   string `json:"license,omitempty"`   // ライセンス（例：CC BY-SA 4.0）
+	SourceURL string `json:"sourceUrl,omitempty"` // 元のページ
 }
 
 // Deity は祀られている神様
@@ -99,6 +102,19 @@ type Deity struct {
 	Kana string `json:"kana,omitempty"` // 読みがな（未入力なら空）
 	Slug string `json:"slug,omitempty"` // 祭神ページ（/deities/{slug}）の ID。空ならページを作らない
 }
+
+// deityProfile は祭神ページに出す紹介（管理画面で入れたもの。DB を使うときだけ）
+type deityProfile struct {
+	Summary     string
+	Aliases     []string
+	Description []string // 段落
+	Myth        []string // 段落
+	Worries     []string // ご利益（worries の slug）
+	Photos      []Photo
+}
+
+// deityProfiles は祭神の slug → 紹介。DB を使わないとき（data.go）は空
+var deityProfiles = map[string]deityProfile{}
 
 // ShrineSake は神社の地酒の情報
 type ShrineSake struct {
