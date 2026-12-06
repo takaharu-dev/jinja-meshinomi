@@ -270,5 +270,3 @@ var worryDays = map[string][]string{
 
 // 写真が入るまでのサムネイルの説明
 var galleryThumbs = []string{"境内", "御朱印", "お店", "地酒", "料理"}
-
-
