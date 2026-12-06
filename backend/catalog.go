@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -12,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/go-sql-driver/mysql"
 )
 
 // 管理画面（takaharu-dev/jinja-meshinomi-admin）の DB から、API が使うデータをまとめて読む。
@@ -299,6 +302,15 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 		return nil, fmt.Errorf("shrine_sakes: %w", err)
 	}
 
+	// 祭神（先頭が主祭神）とくくり。管理画面のマイグレーションより先にデプロイしても落ちないよう、
+	// テーブルがまだなければ祭神・くくりなしで続ける
+	if err := loadDeities(ctx, db, c.shrines, shrineIndex); err != nil {
+		return nil, fmt.Errorf("shrine_deity: %w", err)
+	}
+	if err := loadGroups(ctx, db, c.shrines, shrineIndex); err != nil {
+		return nil, fmt.Errorf("shrine_shrine_group: %w", err)
+	}
+
 	// 写真（神社・参拝記録）。photoable_type は管理画面の morph map の短い名前
 	photosBy := map[string]map[int64][]Photo{"shrine": {}, "visit_log": {}}
 	photoRows, err := db.QueryContext(ctx, `
@@ -411,6 +423,62 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 		c.logDefs = []logDef{}
 	}
 	return c, nil
+}
+
+// loadDeities は神社ごとの祭神を、管理画面で並べた順（先頭が主祭神）に読む
+func loadDeities(ctx context.Context, db *sql.DB, shrines []Shrine, index map[int64]int) error {
+	rows, err := db.QueryContext(ctx, `
+		SELECT sd.shrine_id, d.name, COALESCE(d.kana, '') FROM shrine_deity sd JOIN deities d ON d.id = sd.deity_id
+		ORDER BY sd.sort_order, sd.id`)
+	if isMissingTable(err) {
+		log.Printf("catalog: 祭神のテーブルがまだないので省く: %v", err)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return scanAll(rows, func() error {
+		var id int64
+		var d Deity
+		if err := rows.Scan(&id, &d.Name, &d.Kana); err != nil {
+			return err
+		}
+		if i, ok := index[id]; ok {
+			shrines[i].Deities = append(shrines[i].Deities, d)
+		}
+		return nil
+	})
+}
+
+// loadGroups は神社ごとのくくりを、くくりの並び順に読む
+func loadGroups(ctx context.Context, db *sql.DB, shrines []Shrine, index map[int64]int) error {
+	rows, err := db.QueryContext(ctx, `
+		SELECT sg.shrine_id, g.slug, g.name FROM shrine_shrine_group sg JOIN shrine_groups g ON g.id = sg.shrine_group_id
+		ORDER BY g.sort_order, g.id`)
+	if isMissingTable(err) {
+		log.Printf("catalog: くくりのテーブルがまだないので省く: %v", err)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return scanAll(rows, func() error {
+		var id int64
+		var g Option
+		if err := rows.Scan(&id, &g.Slug, &g.Label); err != nil {
+			return err
+		}
+		if i, ok := index[id]; ok {
+			shrines[i].Groups = append(shrines[i].Groups, g)
+		}
+		return nil
+	})
+}
+
+// isMissingTable はテーブルがないエラー（MySQL・TiDB のエラー番号 1146）か
+func isMissingTable(err error) bool {
+	var me *mysql.MySQLError
+	return errors.As(err, &me) && me.Number == 1146
 }
 
 // scanAll は rows を最後まで読み、each を1行ずつ呼ぶ

@@ -47,6 +47,25 @@ describe("render", () => {
     expect(page.status).toBe(404);
   });
 
+  it("神社の詳細に、くくりのタグとご祭神が入る", async () => {
+    const detail = {
+      id: "hie", name: "日枝神社", kana: "ひえじんじゃ",
+      worry: { slug: "career", label: "仕事・出世" }, area: { slug: "chiyoda", label: "千代田区" },
+      groups: [{ slug: "tokyo-jissha", label: "東京十社" }],
+      deities: [{ name: "大山咋神", kana: "おおやまくいのかみ" }],
+      tags: ["仕事・出世"], catch: "山王さん", stations: "溜池山王駅", address: "東京都千代田区永田町2-10-5",
+      mainPhoto: "メイン写真", thumbs: [], images: [], days: [],
+      info: [{ label: "ご利益", value: "仕事運" }, { label: "ご祭神", value: "大山咋神（おおやまくいのかみ）" }],
+      shops: [], sake: [], related: [], instagramUrl: "https://www.instagram.com/jinja_meshinomi/",
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(detail), { status: 200 })));
+
+    const page = await render("/shrines/hie", ORIGIN);
+    expect(page.status).toBe(200);
+    expect(page.html).toContain('<span class="tag tag--group">東京十社</span>');
+    expect(page.html).toContain("大山咋神（おおやまくいのかみ）");
+  });
+
   it("API が落ちていたら 500（ビルドを止める）", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 502 })));
     vi.spyOn(console, "error").mockImplementation(() => {});

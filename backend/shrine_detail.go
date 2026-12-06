@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"slices"
+	"strings"
 )
 
 // GET /api/shrines/{id}
@@ -23,6 +24,8 @@ type ShrineDetail struct {
 	Name         string          `json:"name"`
 	Kana         string          `json:"kana"`
 	Worry        Option          `json:"worry"`
+	Groups       []Option        `json:"groups"`  // くくり（東京十社・神宮・大社 など）。なければ空
+	Deities      []Deity         `json:"deities"` // 祀られている神様（先頭が主祭神）。なければ空
 	Area         Option          `json:"area"`
 	Tags         []string        `json:"tags"`
 	Catch        string          `json:"catch"`
@@ -84,6 +87,9 @@ func buildShrineDetail(s Shrine) ShrineDetail {
 	}
 
 	info := []InfoRow{{Label: "ご利益", Value: s.Benefit}}
+	if len(s.Deities) > 0 {
+		info = append(info, InfoRow{Label: "ご祭神", Value: deityNames(s.Deities)})
+	}
 	if s.Highlight != "" {
 		info = append(info, InfoRow{Label: "見どころ", Value: s.Highlight})
 	}
@@ -128,6 +134,15 @@ func buildShrineDetail(s Shrine) ShrineDetail {
 		images = []Photo{}
 	}
 
+	groups := s.Groups
+	if groups == nil {
+		groups = []Option{}
+	}
+	deities := s.Deities
+	if deities == nil {
+		deities = []Deity{}
+	}
+
 	days := worryDays[s.Worry]
 	if days == nil {
 		days = []string{}
@@ -135,13 +150,26 @@ func buildShrineDetail(s Shrine) ShrineDetail {
 
 	return ShrineDetail{
 		ID: s.ID, Name: s.Name, Kana: s.Kana,
-		Worry: Option{Slug: w.Slug, Label: w.Label}, Area: a,
+		Worry: Option{Slug: w.Slug, Label: w.Label}, Area: a, Groups: groups, Deities: deities,
 		Tags: tags, Catch: s.Catch, Stations: s.Stations, Address: s.Address,
 		MainPhoto: mainPhoto, Thumbs: galleryThumbs, Images: images, Days: days, Info: info, Shops: shops,
 		Sake:         sake,
 		Related:      relatedShrines(s, 3),
 		InstagramURL: "https://www.instagram.com/" + instagramUser + "/",
 	}
+}
+
+// deityNames は「火産霊命（ほむすびのみこと）・◯◯」のように、読みがなをかっこで添えてつなぐ
+func deityNames(ds []Deity) string {
+	names := make([]string, 0, len(ds))
+	for _, d := range ds {
+		if d.Kana != "" {
+			names = append(names, d.Name+"（"+d.Kana+"）")
+		} else {
+			names = append(names, d.Name)
+		}
+	}
+	return strings.Join(names, "・")
 }
 
 func handleShrineDetail(w http.ResponseWriter, r *http.Request) {
