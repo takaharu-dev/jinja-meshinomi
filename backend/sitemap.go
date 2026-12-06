@@ -9,14 +9,14 @@ import (
 	"strings"
 )
 
-// sitemap.xml。神社・特集・参拝記録のデータから URL を作るので、データを増やせば自動で載る。
+// sitemap.xml。神社・祭神・特集・参拝記録のデータから URL を作るので、データを増やせば自動で載る。
 // 各データの Unlisted を true にすると、そのページだけ外せる。
 
 // defaultSiteURL はフロントの公開 URL。SITE_URL で上書きできる（独自ドメインに移したときなど）。
 const defaultSiteURL = "https://jinja-meshinomi.com"
 
 // sitemap に載せる固定ページ（トップと一覧系）
-var sitemapStaticPaths = []string{"/", "/shrines", "/areas", "/stations", "/features", "/logs", "/about"}
+var sitemapStaticPaths = []string{"/", "/shrines", "/areas", "/stations", "/deities", "/features", "/logs", "/about"}
 
 func siteURL() string {
 	if v := os.Getenv("SITE_URL"); v != "" {
@@ -31,6 +31,9 @@ func sitemapPaths() []string {
 		if !s.Unlisted {
 			paths = append(paths, "/shrines/"+url.PathEscape(s.ID))
 		}
+	}
+	for _, d := range buildDeities() {
+		paths = append(paths, "/deities/"+url.PathEscape(d.Slug))
 	}
 	for _, d := range featureDefs {
 		if !d.Unlisted {

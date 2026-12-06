@@ -31,12 +31,14 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 | GET | `/api/shrines` | 神社一覧。`worry` / `area` / `k`（複数可）/ `q` / `station` / `sort=new\|popular\|near` / `id`（複数可）で絞り込み・並び替え。各チップを押したときの件数も返す |
 | GET | `/api/areas` | エリアのグループと、エリアごとの神社の件数 |
 | GET | `/api/stations` | 最寄り駅（エリアごと）と、駅ごとの神社の件数 |
+| GET | `/api/deities` | 祭神の一覧（祀っている公開中の神社の多い順、件数つき）。slug のない祭神は出さない |
+| GET | `/api/deities/{slug}` | その祭神を祀る神社の一覧（人気順）と、一緒に祀られていることが多い祭神。なければ 404 |
 | GET | `/api/features` | 特集の一覧 |
 | GET | `/api/features/{id}` | 特集の記事（導入文・対象の神社・ほかの特集）。存在しなければ 404 |
 | GET | `/api/logs` | 参拝記録の一覧（新しい順） |
 | GET | `/api/logs/{id}` | 参拝記録の記事（本文・写真・参拝した神社・寄ったお店・ほかの記録）。存在しなければ 404 |
 | GET | `/api/shrines/{id}` | 神社の詳細（情報・くくり・祭神・参拝後のお店・地酒・アクセス・関連する神社）。存在しなければ 404 |
-| GET | `/api/sitemap.xml` | sitemap.xml（神社・特集・参拝記録のデータから自動生成。各データの `Unlisted: true` で除外。URL のドメインは環境変数 `SITE_URL`、未指定なら `https://jinja-meshinomi.com`）。公開サイトの `/sitemap.xml` はここへリライト |
+| GET | `/api/sitemap.xml` | sitemap.xml（神社・祭神・特集・参拝記録のデータから自動生成。各データの `Unlisted: true` で除外。URL のドメインは環境変数 `SITE_URL`、未指定なら `https://jinja-meshinomi.com`）。公開サイトの `/sitemap.xml` はここへリライト |
 
 ## 画面
 
@@ -47,6 +49,8 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 | `/shrines/:id` | 詳細（例：`/shrines/atago`） |
 | `/areas` | エリアから探す |
 | `/stations` | 駅から探す |
+| `/deities` | 神様から探す（祭神の一覧） |
+| `/deities/:slug` | その神様を祀る神社（例：`/deities/sugawaranomichizanekou`） |
 | `/features` | 特集の一覧 |
 | `/features/:id` | 特集の記事（例：`/features/career`） |
 | `/logs` | 参拝記録の一覧 |
@@ -79,7 +83,7 @@ cd backend && TEST_DB_DSN='root@tcp(127.0.0.1:3306)/' go test ./...
 - フロントの `/assets/` 配下（ファイル名にハッシュが入る JS・CSS）は、ブラウザに1年キャッシュさせます（`frontend/vercel.json`）
 - DB に一度もつながらないうちは、仮のデータを出さないよう `/api/*` は 503 を返します。一度読めたあとに DB が落ちたときは、最後に読めたデータを返し続けます
 - 神社の悩みは、管理画面で「メイン」にした1つを使います（悩みが複数あっても絞り込みはメインだけ）
-- 祭神（`deities`）は管理画面で並べた順（先頭が主祭神）で、「神社の情報」の表に「ご祭神」として出します。くくり（`shrine_groups`。東京十社・神宮・大社など）は詳細ページのタイトルの上にタグで出します。どちらも、テーブルがまだない DB（管理画面のマイグレーション前）では出さずに動きます
+- 祭神（`deities`）は管理画面で並べた順（先頭が主祭神）で、「神社の情報」の表に「ご祭神」として出します。くくり（`shrine_groups`。東京十社・神宮・大社など）は詳細ページのタイトルの上にタグで出します。どちらも、テーブルがまだない DB（管理画面のマイグレーション前）では出さずに動きます。祭神の `slug` があれば「ご祭神」から祭神ページ（`/deities/{slug}`）へリンクします。`deities.slug` の列がまだない DB では、祭神ページなしで動きます
 - 写真は `photos.path` に `IMAGE_BASE_URL` を付けた URL で返します（神社・参拝記録の `images`、一覧・TOP の `image`）。写真がまだなければ、これまでどおり仮の枠を出します
 
 | 環境変数 | 内容 |

@@ -138,7 +138,7 @@ INSERT INTO photos (photoable_type, photoable_id, path, caption, sort_order) VAL
   ('shrine', 1, 'photos/atago-1.jpg', '出世の石段', 1),
   ('visit_log', 1, 'photos/hie-log.jpg', '赤坂の夜', 1),
   ('shop', 1, 'photos/shop.jpg', 'お店', 1);
-INSERT INTO deities (id, name, kana) VALUES (1, '火産霊命', 'ほむすびのみこと'), (2, '豊受大神', NULL), (3, '大山咋神', 'おおやまくいのかみ');
+INSERT INTO deities (id, name, slug, kana) VALUES (1, '火産霊命', 'homusubinomikoto', 'ほむすびのみこと'), (2, '豊受大神', NULL, NULL), (3, '大山咋神', 'ooyamakuinokami', 'おおやまくいのかみ');
 INSERT INTO shrine_deity (shrine_id, deity_id, sort_order) VALUES (1, 2, 2), (1, 1, 1), (2, 3, 0);
 INSERT INTO shrine_groups (id, slug, name, sort_order) VALUES (1, 'jingu', '神宮', 2), (2, 'tokyo-jissha', '東京十社', 1);
 INSERT INTO shrine_shrine_group (shrine_id, shrine_group_id) VALUES (2, 1), (2, 2), (3, 2);
@@ -203,7 +203,7 @@ func TestLoadCatalogFromDB(t *testing.T) {
 		t.Errorf("写真（並び順・説明がなければ神社名）: %+v", atago.Photos)
 	}
 
-	if len(atago.Deities) != 2 || atago.Deities[0] != (Deity{Name: "火産霊命", Kana: "ほむすびのみこと"}) || atago.Deities[1] != (Deity{Name: "豊受大神"}) {
+	if len(atago.Deities) != 2 || atago.Deities[0] != (Deity{Name: "火産霊命", Kana: "ほむすびのみこと", Slug: "homusubinomikoto"}) || atago.Deities[1] != (Deity{Name: "豊受大神"}) {
 		t.Errorf("祭神（並び順・読みがなが空なら空）: %+v", atago.Deities)
 	}
 	if len(atago.Groups) != 0 {
@@ -303,9 +303,41 @@ func TestLoadCatalogWithoutDeityAndGroupTables(t *testing.T) {
 	}
 }
 
+// 管理画面で deities.slug を足す前の DB でも、slug なしで読める
+func TestLoadCatalogWithoutDeitySlug(t *testing.T) {
+	db := openTestDB(t)
+	if _, err := db.Exec("ALTER TABLE deities DROP COLUMN slug"); err != nil {
+		t.Fatal(err)
+	}
+	c, err := loadCatalog(context.Background(), db)
+	if err != nil {
+		t.Fatalf("slug の列がなくても読める: %v", err)
+	}
+	if d := c.shrines[1].Deities; len(d) != 2 || d[0].Name != "火産霊命" || d[0].Slug != "" {
+		t.Errorf("祭神は読めて slug は空: %+v", d)
+	}
+}
+
+func TestDeitiesFromDB(t *testing.T) {
+	useCatalog(t, openTestDB(t))
+	mux := newMux("")
+	var list []DeityCount
+	getJSON(t, mux, "/api/deities", &list)
+	if len(list) != 2 {
+		t.Errorf("slug のある祭神だけ（豊受大神は slug なし）: %+v", list)
+	}
+	var d DeityDetail
+	if code := getJSON(t, mux, "/api/deities/homusubinomikoto", &d); code != http.StatusOK || d.Items[0].ID != "atago" {
+		t.Errorf("祭神ページ: %d %+v", code, d)
+	}
+}
+
 func TestIsMissingTable(t *testing.T) {
 	if !isMissingTable(fmt.Errorf("wrap: %w", &mysql.MySQLError{Number: 1146})) {
 		t.Error("1146 はテーブルがないエラー")
+	}
+	if !isUnknownColumn(&mysql.MySQLError{Number: 1054}) || isUnknownColumn(nil) {
+		t.Error("1054 は列がないエラー")
 	}
 	if isMissingTable(&mysql.MySQLError{Number: 1054}) || isMissingTable(nil) {
 		t.Error("ほかのエラーはテーブルがないエラーではない")

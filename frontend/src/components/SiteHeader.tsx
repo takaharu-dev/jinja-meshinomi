@@ -9,6 +9,7 @@ const NAV = [
   { label: "悩みから探す", to: "/shrines" },
   { label: "エリアから探す", to: "/areas" },
   { label: "駅から探す", to: "/stations" },
+  { label: "神様から探す", to: "/deities" },
   { label: "特集", to: "/features" },
   { label: "このサイトについて", to: "/about" },
 ];

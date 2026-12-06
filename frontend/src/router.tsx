@@ -8,7 +8,7 @@ import {
   type LoaderFunctionArgs,
   type RouteObject,
 } from "react-router";
-import { fetchAreas, fetchFeature, fetchFeatures, fetchLog, fetchLogs, fetchStations, fetchShrine, fetchShrines, fetchTop, NotFoundError } from "./api";
+import { fetchAreas, fetchDeities, fetchDeity, fetchFeature, fetchFeatures, fetchLog, fetchLogs, fetchStations, fetchShrine, fetchShrines, fetchTop, NotFoundError } from "./api";
 import { loadSaved } from "./saved";
 import type { ShrineItem } from "./types";
 import SiteHeader from "./components/SiteHeader";
@@ -20,6 +20,8 @@ import NotFoundPage from "./pages/NotFoundPage";
 import SavedPage from "./pages/SavedPage";
 import AreasPage from "./pages/AreasPage";
 import StationsPage from "./pages/StationsPage";
+import DeitiesPage from "./pages/DeitiesPage";
+import DeityPage from "./pages/DeityPage";
 import FeaturesPage from "./pages/FeaturesPage";
 import FeaturePage from "./pages/FeaturePage";
 import LogsPage from "./pages/LogsPage";
@@ -51,6 +53,11 @@ export const shrineDetailLoader = ({ request, params }: LoaderFunctionArgs) =>
 export const areasLoader = ({ request }: LoaderFunctionArgs) => load(fetchAreas(request.signal));
 
 export const stationsLoader = ({ request }: LoaderFunctionArgs) => load(fetchStations(request.signal));
+
+export const deitiesLoader = ({ request }: LoaderFunctionArgs) => load(fetchDeities(request.signal));
+
+export const deityLoader = ({ request, params }: LoaderFunctionArgs) =>
+  load(fetchDeity(params.slug ?? "", request.signal));
 
 export const featuresLoader = ({ request }: LoaderFunctionArgs) => load(fetchFeatures(request.signal));
 
@@ -116,6 +123,8 @@ export const routes: RouteObject[] = [
           { path: "shrines/:id", element: <ShrineDetailPage />, loader: shrineDetailLoader, hydrateFallbackElement: loading },
           { path: "areas", element: <AreasPage />, loader: areasLoader, hydrateFallbackElement: loading },
           { path: "stations", element: <StationsPage />, loader: stationsLoader, hydrateFallbackElement: loading },
+          { path: "deities", element: <DeitiesPage />, loader: deitiesLoader, hydrateFallbackElement: loading },
+          { path: "deities/:slug", element: <DeityPage />, loader: deityLoader, hydrateFallbackElement: loading },
           { path: "features", element: <FeaturesPage />, loader: featuresLoader, hydrateFallbackElement: loading },
           { path: "features/:id", element: <FeaturePage />, loader: featureLoader, hydrateFallbackElement: loading },
           { path: "logs", element: <LogsPage />, loader: logsLoader, hydrateFallbackElement: loading },

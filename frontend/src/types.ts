@@ -70,7 +70,7 @@ export type Shop = { name: string; genre: string; distance: string; budget: stri
 export type RelatedShrine = { id: string; name: string; area: string };
 
 /** 祀られている神様 */
-export type Deity = { name: string; kana?: string };
+export type Deity = { name: string; kana?: string; slug?: string };
 
 export type ShrineDetail = {
   id: string;
@@ -102,6 +102,19 @@ export type ShrineDetail = {
 export type AreaCount = { slug: string; label: string; count: number };
 
 export type AreaGroupCount = { name: string; areas: AreaCount[] };
+
+// ---------- 祭神（backend/deities.go） ----------
+export type DeityCount = { slug: string; name: string; kana?: string; count: number };
+
+export type DeityDetail = {
+  slug: string;
+  name: string;
+  kana?: string;
+  /** 祀っている神社（人気順） */
+  items: ShrineItem[];
+  /** 同じ神社に一緒に祀られている祭神 */
+  others: DeityCount[];
+};
 
 // ---------- 駅（backend/stations.go） ----------
 export type StationGroup = { area: Option; stations: { name: string; count: number }[] };

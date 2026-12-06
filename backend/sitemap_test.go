@@ -39,6 +39,8 @@ func TestSitemap(t *testing.T) {
 		"https://jinja-meshinomi.com/shrines",
 		"https://jinja-meshinomi.com/areas",
 		"https://jinja-meshinomi.com/stations",
+		"https://jinja-meshinomi.com/deities",
+		"https://jinja-meshinomi.com/deities/ooyamakuinokami",
 		"https://jinja-meshinomi.com/features",
 		"https://jinja-meshinomi.com/logs",
 		"https://jinja-meshinomi.com/about",
@@ -52,7 +54,7 @@ func TestSitemap(t *testing.T) {
 		}
 	}
 	// 今は全件載せる
-	if n := len(sitemapStaticPaths) + len(shrines) + len(featureDefs) + len(logDefs); len(locs) != n {
+	if n := len(sitemapStaticPaths) + len(shrines) + len(buildDeities()) + len(featureDefs) + len(logDefs); len(locs) != n {
 		t.Errorf("urls = %d, want %d", len(locs), n)
 	}
 	// 個人の保存リストは載せない

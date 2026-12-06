@@ -425,11 +425,17 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 	return c, nil
 }
 
-// loadDeities は神社ごとの祭神を、管理画面で並べた順（先頭が主祭神）に読む
+// loadDeities は神社ごとの祭神を、管理画面で並べた順（先頭が主祭神）に読む。
+// deities.slug は後から足した列なので、まだない DB（管理画面のマイグレーション前）では slug なしで読む
 func loadDeities(ctx context.Context, db *sql.DB, shrines []Shrine, index map[int64]int) error {
-	rows, err := db.QueryContext(ctx, `
-		SELECT sd.shrine_id, d.name, COALESCE(d.kana, '') FROM shrine_deity sd JOIN deities d ON d.id = sd.deity_id
-		ORDER BY sd.sort_order, sd.id`)
+	const q = `
+		SELECT sd.shrine_id, d.name, COALESCE(d.kana, ''), %s FROM shrine_deity sd JOIN deities d ON d.id = sd.deity_id
+		ORDER BY sd.sort_order, sd.id`
+	rows, err := db.QueryContext(ctx, fmt.Sprintf(q, "COALESCE(d.slug, '')"))
+	if isUnknownColumn(err) {
+		log.Printf("catalog: deities.slug がまだないので、祭神ページなしで読む: %v", err)
+		rows, err = db.QueryContext(ctx, fmt.Sprintf(q, "''"))
+	}
 	if isMissingTable(err) {
 		log.Printf("catalog: 祭神のテーブルがまだないので省く: %v", err)
 		return nil
@@ -440,7 +446,7 @@ func loadDeities(ctx context.Context, db *sql.DB, shrines []Shrine, index map[in
 	return scanAll(rows, func() error {
 		var id int64
 		var d Deity
-		if err := rows.Scan(&id, &d.Name, &d.Kana); err != nil {
+		if err := rows.Scan(&id, &d.Name, &d.Kana, &d.Slug); err != nil {
 			return err
 		}
 		if i, ok := index[id]; ok {
@@ -479,6 +485,12 @@ func loadGroups(ctx context.Context, db *sql.DB, shrines []Shrine, index map[int
 func isMissingTable(err error) bool {
 	var me *mysql.MySQLError
 	return errors.As(err, &me) && me.Number == 1146
+}
+
+// isUnknownColumn は列がないエラー（MySQL・TiDB のエラー番号 1054）か
+func isUnknownColumn(err error) bool {
+	var me *mysql.MySQLError
+	return errors.As(err, &me) && me.Number == 1054
 }
 
 // scanAll は rows を最後まで読み、each を1行ずつ呼ぶ
