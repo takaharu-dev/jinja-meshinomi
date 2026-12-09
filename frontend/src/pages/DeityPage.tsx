@@ -1,6 +1,6 @@
 import { Link, useLoaderData } from "react-router";
 import type { DeityDetail } from "../types";
-import Placeholder from "../components/Placeholder";
+import Placeholder, { HERO_SIZES } from "../components/Placeholder";
 import PhotoCredits from "../components/PhotoCredits";
 import ShrineRow from "../components/list/ShrineRow";
 import { usePageMeta } from "../pageMeta";
@@ -29,7 +29,7 @@ export default function DeityPage() {
     title: `${d.name}｜どんな神様？祀る神社`,
     description: deityDescription(d),
     type: "article",
-    preloadImage: main?.url,
+    preloadImage: main && { ...main, sizes: HERO_SIZES },
   });
 
   return (

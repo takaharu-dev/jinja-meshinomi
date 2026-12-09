@@ -4,7 +4,18 @@ export type Option = { slug: string; label: string; icon?: string; path?: string
 
 /** 写真（url は Cloudflare R2 の公開 URL、alt は説明） */
 /** 写真。credit・license・sourceUrl はフリー素材・生成AIの画像のときだけ（自分で撮った写真は空） */
-export type Photo = { url: string; alt: string; credit?: string; license?: string; sourceUrl?: string };
+export type Photo = {
+  url: string;
+  alt: string;
+  credit?: string;
+  license?: string;
+  sourceUrl?: string;
+  /** 写真の幅・高さ（ピクセル）。分からない写真はない */
+  width?: number;
+  height?: number;
+  /** 幅を縮めた写真も入れた srcset（例：".../a-w480.webp 480w, .../a.webp 1600w"）。縮めた写真がなければない。#69 */
+  srcset?: string;
+};
 
 // ---------- TOP（backend/top.go） ----------
 export type ShrineCard = {

@@ -161,6 +161,24 @@ describe("render", () => {
     expect(page.html).not.toContain("application/ld+json");
   });
 
+  it("写真に srcset があれば、img と先読みのタグに縮めた写真と枠の大きさを入れる（#69）", async () => {
+    const srcset = "https://img.example/hie-w480.webp 480w, https://img.example/hie-w960.webp 960w, https://img.example/hie.webp 1600w";
+    const detail = {
+      id: "hie", path: "/tokyo/chiyoda/hie", prefecture: { slug: "tokyo", label: "東京都" }, name: "日枝神社", kana: "",
+      worry: { slug: "career", label: "仕事・出世" }, area: { slug: "chiyoda", label: "千代田区" },
+      groups: [], deities: [], tags: [], catch: "", stations: "", address: "", mainPhoto: "", thumbs: [], days: [],
+      images: [{ url: "https://img.example/hie.webp", alt: "山王鳥居", width: 1600, height: 1200, srcset }],
+      info: [], shops: [], sake: [], related: [], instagramUrl: "",
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(detail), { status: 200 })));
+
+    const page = await render("/tokyo/chiyoda/hie", ORIGIN);
+    expect(page.html).toContain(`srcSet="${srcset}"`);
+    expect(page.html).toContain('sizes="(max-width: 767px) 100vw, 800px"');
+    expect(page.html).toContain('width="1600" height="1200"');
+    expect(page.head).toContain(`imagesrcset="${srcset}" imagesizes="(max-width: 767px) 100vw, 800px"`);
+  });
+
   it("ページが見つからないときは構造化データを出さない", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
     const page = await render("/shrines/nope", ORIGIN);

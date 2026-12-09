@@ -135,6 +135,8 @@ CREATE TABLE photos (
   photoable_type VARCHAR(255) NOT NULL,
   photoable_id BIGINT UNSIGNED NOT NULL,
   path VARCHAR(255) NOT NULL,
+  width SMALLINT UNSIGNED NULL,
+  height SMALLINT UNSIGNED NULL,
   caption VARCHAR(255) NULL,
   credit VARCHAR(255) NULL,
   license VARCHAR(255) NULL,

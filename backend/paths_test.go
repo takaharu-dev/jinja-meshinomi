@@ -146,3 +146,22 @@ func TestShrineListByAreaPath(t *testing.T) {
 		t.Errorf("TOP のエリアに path がない: %+v", top.AreaGroups)
 	}
 }
+
+func TestPhotoSrcset(t *testing.T) {
+	cases := []struct {
+		url   string
+		width int
+		want  string
+	}{
+		{"https://img.example/p/a.webp", 1600, "https://img.example/p/a-w480.webp 480w, https://img.example/p/a-w960.webp 960w, https://img.example/p/a.webp 1600w"},
+		{"https://img.example/p/a.webp", 800, "https://img.example/p/a-w480.webp 480w, https://img.example/p/a.webp 800w"},
+		{"https://img.example/p/a.webp", 480, ""}, // 縮めた写真がない
+		{"https://img.example/p/a.webp", 0, ""},   // 幅が分からない（まだ作っていない）
+		{"https://img.example/p/a.jpg", 1600, ""}, // WebP でない写真は縮めた写真を作っていない
+	}
+	for _, c := range cases {
+		if got := photoSrcset(c.url, c.width); got != c.want {
+			t.Errorf("photoSrcset(%s, %d) = %q, want %q", c.url, c.width, got, c.want)
+		}
+	}
+}

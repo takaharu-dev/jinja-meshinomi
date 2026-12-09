@@ -16,10 +16,11 @@ export type PageMeta = {
   /** 構造化データ（JSON-LD）。作り方は src/structuredData.ts。noindex のページでは出さない */
   jsonLd?: object[];
   /**
-   * ページの一番上に大きく出る画像（LCP になる画像）の URL。書き出した HTML の <head> で先に読み込ませる。#69
+   * ページの一番上に大きく出る写真（LCP になる写真）。書き出した HTML の <head> で先に読み込ませる。#69
+   * srcset があれば img と同じ写真を選ぶように imagesrcset・imagesizes も付ける（違う写真を2回読み込まないため）。
    * ブラウザでページを移ったときは、もう HTML を読み込み終わっているので何もしない
    */
-  preloadImage?: string;
+  preloadImage?: { url: string; srcset?: string; sizes?: string } | null;
 };
 
 /** <head> に入れるタグ。name / property の meta、rel の link、title、構造化データの script */
@@ -27,7 +28,7 @@ export type HeadTag =
   | { tag: "title"; value: string }
   | { tag: "meta"; attr: "name" | "property"; key: string; value: string }
   | { tag: "link"; key: "canonical"; value: string }
-  | { tag: "link"; key: "preload"; value: string }
+  | { tag: "link"; key: "preload"; value: string; srcset?: string; sizes?: string }
   | { tag: "script"; key: "ld+json"; value: string };
 
 /** JSON-LD の文字列。<script> の中に置くので、</script> などで閉じられないよう < > & をエスケープする */
@@ -75,7 +76,15 @@ export function pageHeadTags(meta: PageMeta, pathname: string): HeadTag[] {
   if (!meta.noindex) {
     for (const data of meta.jsonLd ?? []) tags.push({ tag: "script", key: "ld+json", value: jsonLdString(data) });
   }
-  if (meta.preloadImage) tags.push({ tag: "link", key: "preload", value: meta.preloadImage });
+  const img = meta.preloadImage;
+  if (img?.url) {
+    tags.push({
+      tag: "link",
+      key: "preload",
+      value: img.url,
+      ...(img.srcset ? { srcset: img.srcset, sizes: img.sizes } : {}),
+    });
+  }
   return tags;
 }
 
@@ -90,7 +99,10 @@ export function headTagsToHtml(tags: HeadTag[]): string {
         : t.tag === "script"
           ? `<script type="application/ld+json">${t.value}</script>`
           : t.tag === "link" && t.key === "preload"
-          ? `<link rel="preload" as="image" href="${escapeAttr(t.value)}" fetchpriority="high" />`
+          ? `<link rel="preload" as="image" href="${escapeAttr(t.value)}"` +
+            (t.srcset ? ` imagesrcset="${escapeAttr(t.srcset)}"` : "") +
+            (t.srcset && t.sizes ? ` imagesizes="${escapeAttr(t.sizes)}"` : "") +
+            ` fetchpriority="high" />`
           : t.tag === "link"
           ? `<link rel="${t.key}" href="${escapeAttr(t.value)}" />`
           : `<meta ${t.attr}="${t.key}" content="${escapeAttr(t.value)}" />`,
