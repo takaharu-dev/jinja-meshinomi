@@ -112,7 +112,7 @@ func buildDeityDetail(slug string) (DeityDetail, bool) {
 	for _, s := range matched {
 		items = append(items, s.item())
 		if len(s.Photos) > 0 && len(gallery) < galleryLimit {
-			gallery = append(gallery, GalleryPhoto{Photo: s.Photos[0], Shrine: RelatedShrine{ID: s.ID, Name: s.Name, Area: label(areas, s.Area)}})
+			gallery = append(gallery, GalleryPhoto{Photo: s.Photos[0], Shrine: RelatedShrine{ID: s.ID, Path: s.Path(), Name: s.Name, Area: label(areas, s.Area)}})
 		}
 		for _, d := range s.Deities {
 			if d.Slug == "" || d.Slug == slug {

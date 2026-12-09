@@ -71,7 +71,7 @@ describe("一覧ページ", () => {
   });
 
   it("参拝記録", () => {
-    const logs = [{ id: "a", date: "2026-10-24", title: "日枝神社 → 赤坂で軽く一杯", worry: "", shrine: { id: "hie", name: "日枝神社", area: "千代田区" } }];
+    const logs = [{ id: "a", date: "2026-10-24", title: "日枝神社 → 赤坂で軽く一杯", worry: "", shrine: { id: "hie", path: "/tokyo/chiyoda/hie", name: "日枝神社", area: "千代田区" } }];
     expect(logsDescription(logs)).toBe("実際にお参りした神社と、帰りに寄ったお店の記録です。「日枝神社 → 赤坂で軽く一杯」（10月24日）");
   });
 });

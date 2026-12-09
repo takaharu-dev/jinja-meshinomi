@@ -8,6 +8,8 @@ export type Photo = { url: string; alt: string; credit?: string; license?: strin
 // ---------- TOP（backend/top.go） ----------
 export type ShrineCard = {
   id: string;
+  /** 神社のページの URL（例：/tokyo/minato/atago-jinja） */
+  path: string;
   name: string;
   worry: string;
   area: string;
@@ -37,6 +39,8 @@ export type TopResponse = {
 // ---------- 一覧（backend/shrines.go） ----------
 export type ShrineItem = {
   id: string;
+  /** 神社のページの URL（例：/tokyo/minato/atago-jinja） */
+  path: string;
   name: string;
   worry: Option;
   area: Option;
@@ -68,13 +72,17 @@ export type InfoRow = { label: string; value: string };
 
 export type Shop = { name: string; genre: string; distance: string; budget: string; recommend: string };
 
-export type RelatedShrine = { id: string; name: string; area: string; image?: Photo | null };
+export type RelatedShrine = { id: string; path: string; name: string; area: string; image?: Photo | null };
 
 /** 祀られている神様 */
 export type Deity = { name: string; kana?: string; slug?: string };
 
 export type ShrineDetail = {
   id: string;
+  /** このページの URL（例：/tokyo/minato/atago-jinja） */
+  path: string;
+  /** 都道府県 */
+  prefecture: Option;
   name: string;
   kana: string;
   worry: Option;

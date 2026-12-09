@@ -47,9 +47,16 @@ describe("render", () => {
     expect(page.status).toBe(404);
   });
 
+  it("神社の旧 URL（/shrines/{id}）と、都道府県・市区町村が違う URL は正しい URL へ移す（#67）", async () => {
+    const detail = { id: "hie", path: "/tokyo/chiyoda/hie" };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(detail), { status: 200 })));
+    await expect(render("/shrines/hie", ORIGIN)).rejects.toThrow("リダイレクトされた（301）");
+    await expect(render("/tokyo/minato/hie", ORIGIN)).rejects.toThrow("リダイレクトされた（301）");
+  });
+
   it("神社の詳細に、くくりのタグとご祭神が入る", async () => {
     const detail = {
-      id: "hie", name: "日枝神社", kana: "ひえじんじゃ",
+      id: "hie", path: "/tokyo/chiyoda/hie", prefecture: { slug: "tokyo", label: "東京都" }, name: "日枝神社", kana: "ひえじんじゃ",
       worry: { slug: "career", label: "仕事・出世" }, area: { slug: "chiyoda", label: "千代田区" },
       groups: [{ slug: "tokyo-jissha", label: "東京十社" }],
       deities: [{ name: "大山咋神", kana: "おおやまくいのかみ" }],
@@ -60,7 +67,7 @@ describe("render", () => {
     };
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(detail), { status: 200 })));
 
-    const page = await render("/shrines/hie", ORIGIN);
+    const page = await render("/tokyo/chiyoda/hie", ORIGIN);
     expect(page.status).toBe(200);
     expect(page.html).toContain('<span class="tag tag--group">東京十社</span>');
     expect(page.html).toContain("大山咋神（おおやまくいのかみ）");
@@ -68,7 +75,7 @@ describe("render", () => {
 
   it("神社の詳細の head に、神社とパンくずの構造化データ（JSON-LD）が入る（#root には入れない）", async () => {
     const detail = {
-      id: "hie", name: "日枝神社", kana: "ひえじんじゃ",
+      id: "hie", path: "/tokyo/chiyoda/hie", prefecture: { slug: "tokyo", label: "東京都" }, name: "日枝神社", kana: "ひえじんじゃ",
       worry: { slug: "career", label: "仕事・出世" }, area: { slug: "chiyoda", label: "千代田区" },
       groups: [], deities: [], tags: [], catch: "山王さん", stations: "溜池山王駅", address: "東京都千代田区永田町2-10-5",
       mainPhoto: "", thumbs: [], images: [{ url: "https://img.example/hie.webp", alt: "山王鳥居" }], days: [],
@@ -76,13 +83,13 @@ describe("render", () => {
     };
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(detail), { status: 200 })));
 
-    const page = await render("/shrines/hie", ORIGIN);
+    const page = await render("/tokyo/chiyoda/hie", ORIGIN);
     const blocks = [...page.head.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
     expect(blocks.map((b) => b["@type"])).toEqual(["PlaceOfWorship", "BreadcrumbList"]);
     expect(blocks[0]).toMatchObject({
       name: "日枝神社",
       alternateName: "ひえじんじゃ",
-      url: "https://jinja-meshinomi.com/shrines/hie",
+      url: "https://jinja-meshinomi.com/tokyo/chiyoda/hie",
       address: { "@type": "PostalAddress", streetAddress: "東京都千代田区永田町2-10-5", addressCountry: "JP" },
       image: ["https://img.example/hie.webp"],
     });
@@ -98,18 +105,18 @@ describe("render", () => {
 
   it("神社の詳細で、データが入っていないブロックと行は出さない（タブからも外す）", async () => {
     const detail = {
-      id: "koami", name: "小網神社", kana: "こあみじんじゃ",
+      id: "koami", path: "/tokyo/chuo/koami", prefecture: { slug: "tokyo", label: "東京都" }, name: "小網神社", kana: "こあみじんじゃ",
       worry: { slug: "money", label: "金運" }, area: { slug: "chuo", label: "中央区" },
       groups: [], deities: [], tags: [], catch: "", stations: "", address: "東京都中央区日本橋小網町16-23",
       mainPhoto: "メイン写真", thumbs: ["境内"], images: [], days: [],
       info: [{ label: "ご利益", value: "金運" }, { label: "参拝時間", value: "" }],
       shops: [], sake: [],
-      related: [{ id: "hie", name: "日枝神社", area: "千代田区", image: { url: "https://img.example/hie.webp", alt: "日枝神社" } }],
+      related: [{ id: "hie", path: "/tokyo/chiyoda/hie", name: "日枝神社", area: "千代田区", image: { url: "https://img.example/hie.webp", alt: "日枝神社" } }],
       instagramUrl: "",
     };
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(detail), { status: 200 })));
 
-    const page = await render("/shrines/koami", ORIGIN);
+    const page = await render("/tokyo/chuo/koami", ORIGIN);
     expect(page.status).toBe(200);
     expect(page.html).toContain('id="d-info"');
     expect(page.html).not.toContain('id="d-shops"');
@@ -119,11 +126,24 @@ describe("render", () => {
     expect(page.html).not.toContain("最寄り駅");
     expect(page.html).not.toContain("メイン写真");
     expect(page.html).toContain('src="https://img.example/hie.webp"');
+    expect(page.html).toContain('href="/tokyo/chiyoda/hie"');
+  });
+
+  it("path を返さない古い backend のときは、旧 URL のまま詳細を出す（#67）", async () => {
+    const detail = {
+      id: "hie", name: "日枝神社", kana: "", worry: { slug: "career", label: "仕事・出世" }, area: { slug: "chiyoda", label: "千代田区" },
+      groups: [], deities: [], tags: [], catch: "", stations: "", address: "", mainPhoto: "", thumbs: [], images: [], days: [],
+      info: [], shops: [], sake: [], related: [], instagramUrl: "",
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(detail), { status: 200 })));
+    const page = await render("/shrines/hie", ORIGIN);
+    expect(page.status).toBe(200);
+    expect(page.head).toContain('<link rel="canonical" href="https://jinja-meshinomi.com/shrines/hie" />');
   });
 
   it("ご祭神は祭神ページへのリンクになり、祭神ページは神社の一覧を出す", async () => {
     const shrine = {
-      id: "hie", name: "日枝神社", kana: "ひえじんじゃ",
+      id: "hie", path: "/tokyo/chiyoda/hie", prefecture: { slug: "tokyo", label: "東京都" }, name: "日枝神社", kana: "ひえじんじゃ",
       worry: { slug: "career", label: "仕事・出世" }, area: { slug: "chiyoda", label: "千代田区" },
       groups: [], deities: [{ name: "大山咋神", kana: "おおやまくいのかみ", slug: "ooyamakuinokami" }],
       tags: [], catch: "", stations: "", address: "東京都千代田区永田町2-10-5",
@@ -132,7 +152,7 @@ describe("render", () => {
       shops: [], sake: [], related: [], instagramUrl: "",
     };
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(shrine), { status: 200 })));
-    let page = await render("/shrines/hie", ORIGIN);
+    let page = await render("/tokyo/chiyoda/hie", ORIGIN);
     expect(page.html).toContain('href="/deities/ooyamakuinokami"');
 
     const deity = {
@@ -140,8 +160,8 @@ describe("render", () => {
       summary: "山の神", aliases: ["山末之大主神"], description: ["比叡山の神"], myth: [],
       worries: [{ slug: "career", label: "仕事・出世" }],
       images: [{ url: "https://img.example/a.webp", alt: "大山咋神", credit: "生成AIで作成" }],
-      gallery: [{ url: "https://img.example/hie.webp", alt: "山王鳥居", credit: "Example Author", license: "CC BY-SA 4.0", sourceUrl: "https://commons.wikimedia.org/wiki/File:Hie.jpg", shrine: { id: "hie", name: "日枝神社", area: "千代田区" } }],
-      items: [{ id: "hie", name: "日枝神社", worry: shrine.worry, area: shrine.area, stations: "", access: "", benefit: "", catch: "", afterVisit: "", goshuin: false }],
+      gallery: [{ url: "https://img.example/hie.webp", alt: "山王鳥居", credit: "Example Author", license: "CC BY-SA 4.0", sourceUrl: "https://commons.wikimedia.org/wiki/File:Hie.jpg", shrine: { id: "hie", path: "/tokyo/chiyoda/hie", name: "日枝神社", area: "千代田区" } }],
+      items: [{ id: "hie", path: "/tokyo/chiyoda/hie", name: "日枝神社", worry: shrine.worry, area: shrine.area, stations: "", access: "", benefit: "", catch: "", afterVisit: "", goshuin: false }],
       others: [],
     };
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(deity), { status: 200 })));

@@ -8,6 +8,7 @@ import { usePageMeta } from "../pageMeta";
 import { shrineDescription } from "../descriptions";
 import { shrineBreadcrumbJsonLd, shrineJsonLd } from "../structuredData";
 import "./ShrineDetailPage.css";
+import { shrineHref } from "../paths";
 
 const TABS = [
   { id: "d-info", label: "神社の情報" },
@@ -254,7 +255,7 @@ function Detail({ d }: { d: ShrineDetail }) {
             <div className="rel">
               <h2>この神社を見た人はこんな神社も見ています</h2>
               {d.related.map((r) => (
-                <Link key={r.id} to={`/shrines/${r.id}`}>
+                <Link key={r.id} to={shrineHref(r)}>
                   <Placeholder label="" photo={r.image} />
                   <span>
                     <b>{r.name}</b>

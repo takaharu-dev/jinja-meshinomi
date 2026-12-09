@@ -109,10 +109,11 @@ INSERT INTO worries (id, slug, label, icon, sort_order) VALUES
   (1, 'career', '仕事・出世', '出', 1), (2, 'love', '恋愛・縁結び', '縁', 2), (3, 'money', '金運', '金', 3);
 INSERT INTO worry_scenes (worry_id, text, sort_order) VALUES
   (1, '上司のことで沈んでいる日', 1), (1, '仕事の節目の前', 2);
-INSERT INTO prefectures (id, slug, label) VALUES (1, 'tokyo', '東京都');
+INSERT INTO prefectures (id, slug, label) VALUES (1, 'tokyo', '東京都'), (2, 'kyoto', '京都府');
 INSERT INTO area_groups (id, name, sort_order) VALUES (1, '都心', 1), (2, '下町', 2);
 INSERT INTO areas (id, prefecture_id, slug, label, area_group_id, sort_order) VALUES
-  (1, 1, 'chiyoda', '千代田区', 1, 1), (2, 1, 'minato', '港区', 1, 2), (3, 1, 'taito', '台東区', 2, 1);
+  (1, 1, 'chiyoda', '千代田区', 1, 1), (2, 1, 'minato', '港区', 1, 2), (3, 1, 'taito', '台東区', 2, 1),
+  (4, 2, 'kyoto-ukyo', '右京区', 2, 2);
 INSERT INTO stations (id, name, area_id) VALUES (1, '神谷町駅', 2), (2, '虎ノ門ヒルズ駅', 2), (3, '溜池山王駅', 1), (4, '赤坂駅', 1);
 INSERT INTO shrines (id, slug, name, kana, area_id, catch, benefit, address, highlight, after_visit, popularity, has_goshuin, is_published, created_at) VALUES
   (1, 'atago', '愛宕神社', 'あたごじんじゃ', 2, '出世の石段', '出世・仕事運', '東京都港区愛宕1-5-3', '86段の石段', '近くの蕎麦屋で一杯', 98, 1, 1, '2026-11-01 00:00:00'),
@@ -151,7 +152,7 @@ INSERT INTO shrine_shrine_group (shrine_id, shrine_group_id) VALUES (2, 1), (2, 
 // useCatalog は DB から読んだデータで API の変数を置き換え、テストの後に元に戻す
 func useCatalog(t *testing.T, db *sql.DB) *catalog {
 	t.Helper()
-	orig := catalog{worries, worryDays, areas, areaGroups, shrines, featureDefs, logDefs, deityProfiles}
+	orig := catalog{worries, worryDays, areas, areaGroups, areaPrefs, shrines, featureDefs, logDefs, deityProfiles}
 	t.Cleanup(func() { orig.apply() })
 	c, err := loadCatalog(context.Background(), db)
 	if err != nil {
@@ -249,7 +250,7 @@ func TestAPIFromDB(t *testing.T) {
 	if top.MainFeature.Title != "仕事でモヤモヤした日に行きたい神社2選" || len(top.SubFeatures) != 1 || len(top.RecentLogs) != 1 {
 		t.Errorf("TOP: %+v", top)
 	}
-	if len(top.AreaGroups) != 2 || len(top.AreaGroups[1].Areas) != 1 {
+	if len(top.AreaGroups) != 2 || len(top.AreaGroups[1].Areas) != 2 {
 		t.Errorf("エリアグループ: %+v", top.AreaGroups)
 	}
 
@@ -278,6 +279,16 @@ func TestAPIFromDB(t *testing.T) {
 		t.Errorf("非公開の神社は 404: %d", code)
 	}
 
+	// 神社の URL は /{都道府県}/{市区町村}/{神社}（#67）
+	var pd ShrineDetail
+	getJSON(t, mux, "/api/shrines/atago", &pd)
+	if pd.Path != "/tokyo/minato/atago" || pd.Prefecture != (Option{Slug: "tokyo", Label: "東京都"}) {
+		t.Errorf("path = %s, prefecture = %+v", pd.Path, pd.Prefecture)
+	}
+	if p := areaPrefs["kyoto-ukyo"]; p != (areaPref{Pref: "kyoto", PrefLabel: "京都府", City: "ukyo"}) {
+		t.Errorf("kyoto-ukyo = %+v", p)
+	}
+
 	var ld VisitLogDetail
 	getJSON(t, mux, "/api/logs/2026-10-24-hie", &ld)
 	if len(ld.Images) != 1 || ld.Images[0].Alt != "赤坂の夜" || ld.Body[1] != "二段落目" {
@@ -287,7 +298,7 @@ func TestAPIFromDB(t *testing.T) {
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/sitemap.xml", nil))
 	body := rec.Body.String()
-	if !strings.Contains(body, "/shrines/atago") || strings.Contains(body, "/shrines/draft") || strings.Contains(body, "/features/hidden") {
+	if !strings.Contains(body, "/tokyo/minato/atago<") || strings.Contains(body, "/draft<") || strings.Contains(body, "/features/hidden") {
 		t.Errorf("sitemap は公開中だけ: %s", body)
 	}
 }
@@ -426,7 +437,7 @@ func TestIsMissingTable(t *testing.T) {
 
 func TestCatalogStoreRefresh(t *testing.T) {
 	db := openTestDB(t)
-	orig := catalog{worries, worryDays, areas, areaGroups, shrines, featureDefs, logDefs, deityProfiles}
+	orig := catalog{worries, worryDays, areas, areaGroups, areaPrefs, shrines, featureDefs, logDefs, deityProfiles}
 	t.Cleanup(func() { orig.apply() })
 
 	h := withCatalog(db, newMux(""))

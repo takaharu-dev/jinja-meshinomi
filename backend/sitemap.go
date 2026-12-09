@@ -29,7 +29,7 @@ func sitemapPaths() []string {
 	paths := append([]string{}, sitemapStaticPaths...)
 	for _, s := range shrines {
 		if !s.Unlisted {
-			paths = append(paths, "/shrines/"+url.PathEscape(s.ID))
+			paths = append(paths, s.Path())
 		}
 	}
 	for _, d := range buildDeities() {

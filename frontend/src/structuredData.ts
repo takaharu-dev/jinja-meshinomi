@@ -4,6 +4,7 @@ import { canonicalUrl, clampText } from "./pageMeta";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./constants";
 import { shrineDescription } from "./descriptions";
 import type { ShrineDetail } from "./types";
+import { shrineHref } from "./paths";
 
 const CONTEXT = "https://schema.org";
 
@@ -28,7 +29,7 @@ export function shrineJsonLd(d: ShrineDetail): object {
     name: d.name,
     ...(d.kana ? { alternateName: d.kana } : {}),
     description: clampText(shrineDescription(d)),
-    url: canonicalUrl(`/shrines/${d.id}`),
+    url: canonicalUrl(shrineHref(d)),
     ...(d.address
       ? { address: { "@type": "PostalAddress", streetAddress: d.address, addressCountry: "JP" } }
       : {}),
@@ -42,7 +43,7 @@ export function shrineBreadcrumbJsonLd(d: ShrineDetail): object {
     { name: SITE_NAME, url: `${SITE_URL}/` },
     { name: d.worry.label, url: `${SITE_URL}/shrines?worry=${encodeURIComponent(d.worry.slug)}` },
     { name: d.area.label, url: `${SITE_URL}/shrines?area=${encodeURIComponent(d.area.slug)}` },
-    { name: d.name, url: canonicalUrl(`/shrines/${d.id}`) },
+    { name: d.name, url: canonicalUrl(shrineHref(d)) },
   ];
   return {
     "@context": CONTEXT,

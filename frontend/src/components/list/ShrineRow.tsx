@@ -2,9 +2,10 @@ import { Link } from "react-router";
 import type { ShrineItem } from "../../types";
 import Placeholder from "../Placeholder";
 import SaveButton from "../SaveButton";
+import { shrineHref } from "../../paths";
 
 export default function ShrineRow({ shrine: s }: { shrine: ShrineItem }) {
-  const to = `/shrines/${s.id}`;
+  const to = shrineHref(s);
   return (
     <article className="lrow">
       <Link to={to} tabIndex={-1} aria-hidden="true">

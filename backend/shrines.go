@@ -19,6 +19,7 @@ import (
 
 type ShrineItem struct {
 	ID         string `json:"id"`
+	Path       string `json:"path"` // 神社のページの URL
 	Name       string `json:"name"`
 	Worry      Option `json:"worry"`
 	Area       Option `json:"area"`
@@ -174,7 +175,7 @@ func (s Shrine) item() ShrineItem {
 	w, _ := findOption(worries, s.Worry)
 	a, _ := findOption(areas, s.Area)
 	return ShrineItem{
-		ID: s.ID, Name: s.Name, Worry: Option{Slug: w.Slug, Label: w.Label}, Area: a,
+		ID: s.ID, Path: s.Path(), Name: s.Name, Worry: Option{Slug: w.Slug, Label: w.Label}, Area: a,
 		Stations: s.Stations, Access: s.Access(), Benefit: s.Benefit, Catch: s.Catch,
 		AfterVisit: s.AfterVisit, Goshuin: s.Has("goshuin"), Image: s.mainImage(),
 	}

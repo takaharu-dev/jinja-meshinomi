@@ -21,10 +21,15 @@ describe("vercel.json の SPA rewrite（#66）", () => {
     expect(spaSources.some((s) => s.includes("(.*)") || s.includes(":path*"))).toBe(false);
   });
 
-  it("パラメータ付きのルートは、ビルド後に増えたページのために spa.html に回す", () => {
-    const dynamic = routePaths(routes).filter((p) => p.includes(":"));
+  it("パラメータ付きのルートは、ビルド後に増えたページのために spa.html に回す（旧 URL は backend の 301）", () => {
+    const dynamic = routePaths(routes).filter((p) => p.includes(":") && p !== "/shrines/:id");
     expect(dynamic.length).toBeGreaterThan(0);
     for (const p of dynamic) expect(spaSources).toContain(p);
+  });
+
+  it("神社の旧 URL（/shrines/:id）は backend の 301 に回す（#67）", () => {
+    const legacy = config.rewrites.find((r) => r.source === "/shrines/:id");
+    expect(legacy?.destination).toMatch(/\/api\/legacy\/shrines\/:id$/);
   });
 
   it("保存リスト（書き出さないページ）は spa.html に回す", () => {

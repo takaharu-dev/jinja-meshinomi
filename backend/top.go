@@ -7,6 +7,7 @@ import (
 
 type ShrineCard struct {
 	ID         string `json:"id"`
+	Path       string `json:"path"` // 神社のページの URL
 	Name       string `json:"name"`
 	Worry      string `json:"worry"`
 	Area       string `json:"area"`
@@ -53,7 +54,7 @@ func popularShrines(n int) []ShrineCard {
 	out := make([]ShrineCard, 0, n)
 	for _, s := range sorted[:min(n, len(sorted))] {
 		out = append(out, ShrineCard{
-			ID: s.ID, Name: s.Name, Worry: label(worries, s.Worry), Area: label(areas, s.Area),
+			ID: s.ID, Path: s.Path(), Name: s.Name, Worry: label(worries, s.Worry), Area: label(areas, s.Area),
 			Access: s.Access(), AfterVisit: s.AfterVisit, Image: s.mainImage(),
 		})
 	}
