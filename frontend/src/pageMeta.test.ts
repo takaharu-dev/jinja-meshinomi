@@ -109,3 +109,20 @@ describe("applyHeadTags", () => {
     expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
   });
 });
+
+describe("メイン画像の先読み（#69）", () => {
+  it("書き出す HTML には <link rel=preload as=image fetchpriority=high> を入れる", () => {
+    const html = headTagsToHtml(pageHeadTags({ title: "愛宕神社", preloadImage: "https://img.example/a.webp?x=1&y=2" }, "/tokyo/minato/atago"));
+    expect(html).toContain('<link rel="preload" as="image" href="https://img.example/a.webp?x=1&amp;y=2" fetchpriority="high" />');
+  });
+
+  it("画像がないページには入れない", () => {
+    expect(headTagsToHtml(pageHeadTags({ title: "特集" }, "/features"))).not.toContain('rel="preload"');
+  });
+
+  it("ブラウザでページを移ったときは head に入れない", () => {
+    document.head.innerHTML = "";
+    applyHeadTags(pageHeadTags({ title: "愛宕神社", preloadImage: "https://img.example/a.webp" }, "/tokyo/minato/atago"));
+    expect(document.head.querySelector('link[rel="preload"]')).toBeNull();
+  });
+});

@@ -51,7 +51,7 @@
   background: var(--white);
   padding: 6px 14px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 .qchip:hover:not(:disabled) {
@@ -68,7 +68,7 @@
 }
 .qchip small {
   margin-left: 4px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--muted);
 }
 .qchip:disabled {
