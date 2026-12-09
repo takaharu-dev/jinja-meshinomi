@@ -15,6 +15,7 @@ type InfoRow struct {
 
 type RelatedShrine struct {
 	ID    string `json:"id"`
+	Path  string `json:"path"` // 神社のページの URL（例：/tokyo/minato/atago-jinja）
 	Name  string `json:"name"`
 	Area  string `json:"area"`
 	Image *Photo `json:"image,omitempty"`
@@ -22,6 +23,8 @@ type RelatedShrine struct {
 
 type ShrineDetail struct {
 	ID           string          `json:"id"`
+	Path         string          `json:"path"`       // このページの URL（例：/tokyo/minato/atago-jinja）
+	Prefecture   Option          `json:"prefecture"` // 都道府県（slug・label）
 	Name         string          `json:"name"`
 	Kana         string          `json:"kana"`
 	Worry        Option          `json:"worry"`
@@ -71,7 +74,7 @@ func relatedShrines(s Shrine, n int) []RelatedShrine {
 	})
 	out := []RelatedShrine{}
 	for _, o := range cands[:min(n, len(cands))] {
-		out = append(out, RelatedShrine{ID: o.ID, Name: o.Name, Area: label(areas, o.Area), Image: o.mainImage()})
+		out = append(out, RelatedShrine{ID: o.ID, Path: o.Path(), Name: o.Name, Area: label(areas, o.Area), Image: o.mainImage()})
 	}
 	return out
 }
@@ -144,8 +147,9 @@ func buildShrineDetail(s Shrine) ShrineDetail {
 		days = []string{}
 	}
 
+	pref := prefOf(s.Area)
 	return ShrineDetail{
-		ID: s.ID, Name: s.Name, Kana: s.Kana,
+		ID: s.ID, Path: s.Path(), Prefecture: Option{Slug: pref.Pref, Label: pref.PrefLabel}, Name: s.Name, Kana: s.Kana,
 		Worry: Option{Slug: w.Slug, Label: w.Label}, Area: a, Groups: groups, Deities: deities,
 		Tags: tags, Catch: s.Catch, Stations: s.Stations, Address: s.Address,
 		MainPhoto: mainPhoto, Thumbs: galleryThumbs, Images: images, Days: days, Info: info, Shops: shops,

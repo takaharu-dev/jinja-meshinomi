@@ -3,6 +3,7 @@ import type { ShrineCard } from "../../types";
 import Placeholder from "../Placeholder";
 import SaveButton from "../SaveButton";
 import SectionHead from "./SectionHead";
+import { shrineHref } from "../../paths";
 
 export default function PopularShrines({ shrines }: { shrines: ShrineCard[] }) {
   return (
@@ -11,13 +12,13 @@ export default function PopularShrines({ shrines }: { shrines: ShrineCard[] }) {
       <div className="tb-cards">
         {shrines.map((s) => (
           <article key={s.id} className="tb-card">
-            <Link to={`/shrines/${s.id}`} tabIndex={-1} aria-hidden="true">
+            <Link to={shrineHref(s)} tabIndex={-1} aria-hidden="true">
               <Placeholder label="神社の写真" photo={s.image} />
             </Link>
             <div className="tb-in">
               <span className="tag">{s.worry}</span>
               <b>
-                <Link to={`/shrines/${s.id}`}>{s.name}</Link>
+                <Link to={shrineHref(s)}>{s.name}</Link>
               </b>
               <small>
                 {s.area}｜{s.access}

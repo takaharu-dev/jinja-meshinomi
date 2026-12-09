@@ -1,5 +1,6 @@
 import {
   data,
+  redirect,
   isRouteErrorResponse,
   Outlet,
   ScrollRestoration,
@@ -10,6 +11,7 @@ import {
 } from "react-router";
 import { fetchAreas, fetchDeities, fetchDeity, fetchFeature, fetchFeatures, fetchLog, fetchLogs, fetchStations, fetchShrine, fetchShrines, fetchTop, NotFoundError } from "./api";
 import { loadSaved } from "./saved";
+import { shrineHref } from "./paths";
 import type { ShrineItem } from "./types";
 import SiteHeader from "./components/SiteHeader";
 import SiteFooter from "./components/SiteFooter";
@@ -47,8 +49,28 @@ export const topLoader = ({ request }: LoaderFunctionArgs) => load(fetchTop(requ
 export const shrineListLoader = ({ request }: LoaderFunctionArgs) =>
   load(fetchShrines(new URL(request.url).searchParams.toString(), request.signal));
 
-export const shrineDetailLoader = ({ request, params }: LoaderFunctionArgs) =>
-  load(fetchShrine(params.id ?? "", request.signal));
+/**
+ * 神社の詳細：/{都道府県}/{市区町村}/{神社ID}（#67）。神社は ID だけで引き、
+ * 都道府県・市区町村が違う URL（エリアが変わった・打ち間違い）なら正しい URL へ移す
+ */
+export const shrineDetailLoader = async ({ request, params }: LoaderFunctionArgs) => {
+  const d = await load(fetchShrine(params.id ?? "", request.signal));
+  const url = new URL(request.url);
+  const path = shrineHref(d);
+  if (decodeURI(url.pathname.replace(/\/+$/, "")) !== decodeURI(path)) throw redirect(path + url.search, 301);
+  return d;
+};
+
+/**
+ * 旧 URL（/shrines/{id}）。本番では vercel.json の rewrite で backend が 301 を返すので、
+ * ここに来るのはアプリ内の古いリンクや開発環境だけ
+ */
+export const legacyShrineLoader = async ({ request, params }: LoaderFunctionArgs) => {
+  const d = await load(fetchShrine(params.id ?? "", request.signal));
+  // path を返さない古い backend のときは、旧 URL のまま詳細を出す
+  if (!d.path) return d;
+  throw redirect(d.path + new URL(request.url).search, 301);
+};
 
 export const areasLoader = ({ request }: LoaderFunctionArgs) => load(fetchAreas(request.signal));
 
@@ -120,7 +142,8 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <TopPage />, loader: topLoader, hydrateFallbackElement: loading },
           { path: "shrines", element: <ShrineListPage />, loader: shrineListLoader, hydrateFallbackElement: loading },
-          { path: "shrines/:id", element: <ShrineDetailPage />, loader: shrineDetailLoader, hydrateFallbackElement: loading },
+          { path: "shrines/:id", element: <ShrineDetailPage />, loader: legacyShrineLoader, hydrateFallbackElement: loading },
+          { path: ":pref/:city/:id", element: <ShrineDetailPage />, loader: shrineDetailLoader, hydrateFallbackElement: loading },
           { path: "areas", element: <AreasPage />, loader: areasLoader, hydrateFallbackElement: loading },
           { path: "stations", element: <StationsPage />, loader: stationsLoader, hydrateFallbackElement: loading },
           { path: "deities", element: <DeitiesPage />, loader: deitiesLoader, hydrateFallbackElement: loading },

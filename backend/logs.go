@@ -57,7 +57,7 @@ func (d logDef) summary() VisitLog {
 	s, _ := findShrine(d.Shrine)
 	return VisitLog{
 		ID: d.ID, Date: d.Date, Title: d.Title, Worry: label(worries, s.Worry),
-		Shrine: RelatedShrine{ID: s.ID, Name: s.Name, Area: label(areas, s.Area)},
+		Shrine: RelatedShrine{ID: s.ID, Path: s.Path(), Name: s.Name, Area: label(areas, s.Area)},
 	}
 }
 

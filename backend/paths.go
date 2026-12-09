@@ -1,0 +1,83 @@
+package main
+
+import (
+	"net/http"
+	"net/url"
+	"strings"
+)
+
+// 神社のページの URL は /{都道府県}/{市区町村}/{神社ID}（例：/tokyo/minato/atago-jinja）。#67
+
+// areaPref はエリア（市区町村）が属する都道府県と、URL に使う市区町村の slug
+type areaPref struct {
+	Pref      string // prefectures の slug（例：tokyo）
+	PrefLabel string // 例：東京都
+	City      string // URL に使う市区町村の slug（例：minato。kyoto-ukyo なら ukyo）
+}
+
+// areaPrefs は areas の slug → 都道府県と市区町村の slug。DB から読んだときは catalog.apply で置き換える
+var areaPrefs = defaultAreaPrefs()
+
+// defaultAreaPrefs は data.go の仮のエリア（すべて東京都）
+func defaultAreaPrefs() map[string]areaPref {
+	m := make(map[string]areaPref, len(areas))
+	for _, a := range areas {
+		m[a.Slug] = areaPref{Pref: "tokyo", PrefLabel: "東京都", City: a.Slug}
+	}
+	return m
+}
+
+// areaRef は buildAreaPrefs に渡すエリア1件
+type areaRef struct {
+	Slug, Pref, PrefLabel string
+}
+
+// buildAreaPrefs はエリアごとに URL の市区町村 slug を決める。
+// slug の頭に「都道府県の slug-」が付いていれば外す（kyoto-ukyo → ukyo、osaka-kita → kita）。
+// 外すと同じ都道府県の別のエリアと同じになるときは、元の slug のまま使う。
+func buildAreaPrefs(refs []areaRef) map[string]areaPref {
+	taken := map[string]bool{} // "都道府県/市区町村" で使われているもの（元の slug）
+	for _, r := range refs {
+		taken[r.Pref+"/"+r.Slug] = true
+	}
+	m := make(map[string]areaPref, len(refs))
+	for _, r := range refs {
+		city := r.Slug
+		if short, ok := strings.CutPrefix(r.Slug, r.Pref+"-"); ok && short != "" && !taken[r.Pref+"/"+short] {
+			city = short
+		}
+		m[r.Slug] = areaPref{Pref: r.Pref, PrefLabel: r.PrefLabel, City: city}
+	}
+	return m
+}
+
+// prefOf はエリアの都道府県と市区町村。分からないエリアは東京都・エリアの slug にする
+func prefOf(areaSlug string) areaPref {
+	if p, ok := areaPrefs[areaSlug]; ok {
+		return p
+	}
+	return areaPref{Pref: "tokyo", PrefLabel: "東京都", City: areaSlug}
+}
+
+// areaPath はエリアの一覧ページの URL（例：/tokyo/minato）
+func areaPath(areaSlug string) string {
+	p := prefOf(areaSlug)
+	return "/" + url.PathEscape(p.Pref) + "/" + url.PathEscape(p.City)
+}
+
+// Path は神社のページの URL（例：/tokyo/minato/atago-jinja）
+func (s Shrine) Path() string {
+	return areaPath(s.Area) + "/" + url.PathEscape(s.ID)
+}
+
+// GET /api/legacy/shrines/{id}
+// 旧 URL（/shrines/{id}）を新しい URL へ 301 で移す。frontend/vercel.json の rewrite から呼ばれる
+func handleLegacyShrine(w http.ResponseWriter, r *http.Request) {
+	s, ok := findShrine(r.PathValue("id"))
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Cache-Control", "public, max-age=3600")
+	http.Redirect(w, r, s.Path(), http.StatusMovedPermanently)
+}

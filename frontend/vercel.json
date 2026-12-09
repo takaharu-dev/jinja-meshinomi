@@ -17,6 +17,7 @@
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://backend-five-navy-16.vercel.app/api/:path*" },
     { "source": "/sitemap.xml", "destination": "https://backend-five-navy-16.vercel.app/api/sitemap.xml" },
+    { "source": "/shrines/:id", "destination": "https://backend-five-navy-16.vercel.app/api/legacy/shrines/:id" },
     { "source": "/(.*)", "destination": "/spa.html" }
   ]
 }

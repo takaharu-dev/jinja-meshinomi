@@ -9,6 +9,7 @@ import "./AreasPage.css";
 import "./DeitiesPage.css";
 import "./FeaturesPage.css";
 import "./ShrineListPage.css";
+import { shrineHref } from "../paths";
 
 export default function DeityPage() {
   const data = useLoaderData() as DeityDetail;
@@ -64,7 +65,7 @@ export default function DeityPage() {
           <ul className="dgallery">
             {d.gallery.map((p) => (
               <li key={p.url}>
-                <Link to={`/shrines/${p.shrine.id}`}>
+                <Link to={shrineHref(p.shrine)}>
                   <Placeholder photo={p} />
                   <span className="dgallery__name">{p.shrine.name}</span>
                 </Link>

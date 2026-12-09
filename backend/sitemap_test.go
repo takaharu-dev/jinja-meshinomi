@@ -44,7 +44,7 @@ func TestSitemap(t *testing.T) {
 		"https://jinja-meshinomi.com/features",
 		"https://jinja-meshinomi.com/logs",
 		"https://jinja-meshinomi.com/about",
-		"https://jinja-meshinomi.com/shrines/atago",
+		"https://jinja-meshinomi.com/tokyo/minato/atago",
 		"https://jinja-meshinomi.com/features/career",
 		"https://jinja-meshinomi.com/logs/2026-10-24-hie",
 	}
@@ -75,12 +75,12 @@ func TestSitemapUnlisted(t *testing.T) {
 	logDefs[0].Unlisted = true
 
 	paths := sitemapPaths()
-	for _, p := range []string{"/shrines/" + shrines[0].ID, "/features/" + featureDefs[0].ID, "/logs/" + logDefs[0].ID} {
+	for _, p := range []string{shrines[0].Path(), "/features/" + featureDefs[0].ID, "/logs/" + logDefs[0].ID} {
 		if slices.Contains(paths, p) {
 			t.Errorf("Unlisted の %s が入っている", p)
 		}
 	}
-	if !slices.Contains(paths, "/shrines/"+shrines[1].ID) {
+	if !slices.Contains(paths, shrines[1].Path()) {
 		t.Errorf("Unlisted でない %s が入っていない", shrines[1].ID)
 	}
 }

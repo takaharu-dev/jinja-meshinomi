@@ -7,6 +7,7 @@ import { usePageMeta } from "../pageMeta";
 import { logDescription } from "../descriptions";
 import "./LogsPage.css";
 import "./ShrineDetailPage.css";
+import { shrineHref } from "../paths";
 
 export default function LogPage() {
   const l = useLoaderData() as VisitLogDetail;
@@ -41,7 +42,7 @@ export default function LogPage() {
         <h2 id="log-shrine" className="st">
           参拝した神社
         </h2>
-        <Link to={`/shrines/${l.shrine.id}`} className="logshrine">
+        <Link to={shrineHref(l.shrine)} className="logshrine">
           <Placeholder label="神社の写真" />
           <span>
             <b>{l.shrine.name}</b>
