@@ -4,7 +4,7 @@ import { canonicalUrl, clampText } from "./pageMeta";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./constants";
 import { shrineDescription } from "./descriptions";
 import type { ShrineDetail } from "./types";
-import { shrineHref } from "./paths";
+import { areaHref, shrineHref, worryHref } from "./paths";
 
 const CONTEXT = "https://schema.org";
 
@@ -37,12 +37,26 @@ export function shrineJsonLd(d: ShrineDetail): object {
   };
 }
 
+/** パンくずリスト（一覧ページなど）。url は "/" から始まるパス */
+export function breadcrumbJsonLd(items: { name: string; path: string }[]): object {
+  return {
+    "@context": CONTEXT,
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((it, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: it.name,
+      item: it.path === "/" ? `${SITE_URL}/` : SITE_URL + it.path,
+    })),
+  };
+}
+
 /** 神社の詳細ページ：パンくずリスト。画面のパンくず（神社めし呑み ＞ 悩み ＞ エリア ＞ 神社名）と同じ並び */
 export function shrineBreadcrumbJsonLd(d: ShrineDetail): object {
   const items = [
     { name: SITE_NAME, url: `${SITE_URL}/` },
-    { name: d.worry.label, url: `${SITE_URL}/shrines?worry=${encodeURIComponent(d.worry.slug)}` },
-    { name: d.area.label, url: `${SITE_URL}/shrines?area=${encodeURIComponent(d.area.slug)}` },
+    { name: d.worry.label, url: canonicalUrl(worryHref(d.worry.slug)) },
+    { name: d.area.label, url: SITE_URL + areaHref(d.area) },
     { name: d.name, url: canonicalUrl(shrineHref(d)) },
   ];
   return {

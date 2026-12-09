@@ -3,6 +3,7 @@ import type { AreaGroupCount } from "../types";
 import { usePageMeta } from "../pageMeta";
 import { LEADS, areasDescription } from "../descriptions";
 import "./AreasPage.css";
+import { areaHref } from "../paths";
 
 export default function AreasPage() {
   const groups = useLoaderData() as AreaGroupCount[];
@@ -25,7 +26,7 @@ export default function AreasPage() {
             {g.areas.map((a) => (
               <li key={a.slug}>
                 {a.count > 0 ? (
-                  <Link to={`/shrines?area=${a.slug}`} className="acard">
+                  <Link to={areaHref(a)} className="acard">
                     <b>{a.label}</b>
                     <span>{a.count}件 ›</span>
                   </Link>

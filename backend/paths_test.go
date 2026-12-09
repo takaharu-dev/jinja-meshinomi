@@ -88,3 +88,58 @@ func TestLegacyShrineRedirect(t *testing.T) {
 		t.Errorf("存在しない神社: status = %d", rec.Code)
 	}
 }
+
+func TestAreaListPaths(t *testing.T) {
+	if a, _ := findOption(areas, "minato"); a.Path != "/tokyo/minato" {
+		t.Errorf("areas の Path = %q", a.Path)
+	}
+	if slug, ok := findAreaByPath("tokyo", "minato"); !ok || slug != "minato" {
+		t.Errorf("findAreaByPath = %q, %v", slug, ok)
+	}
+	if _, ok := findAreaByPath("kyoto", "minato"); ok {
+		t.Error("都道府県が違うのに見つかった")
+	}
+	if worryPath("career") != "/worries/career" {
+		t.Error(worryPath("career"))
+	}
+}
+
+func TestShrineListByAreaPath(t *testing.T) {
+	mux := newMux("")
+	var res ShrineListResponse
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/shrines?pref=tokyo&city=minato", nil))
+	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
+		t.Fatal(err)
+	}
+	if res.Total == 0 {
+		t.Fatal("港区の神社が0件")
+	}
+	for _, it := range res.Items {
+		if it.Area.Slug != "minato" {
+			t.Errorf("%s のエリアが %s", it.ID, it.Area.Slug)
+		}
+	}
+	var selected []FilterOption
+	for _, o := range res.Filters.Area {
+		if o.Selected {
+			selected = append(selected, o)
+		}
+		if o.Path == "" {
+			t.Errorf("エリアのチップ %s に path がない", o.Slug)
+		}
+	}
+	if len(selected) != 1 || selected[0].Slug != "minato" || selected[0].Path != "/tokyo/minato" {
+		t.Errorf("選択中のエリア = %+v", selected)
+	}
+
+	var top TopResponse
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/top", nil))
+	if err := json.Unmarshal(rec.Body.Bytes(), &top); err != nil {
+		t.Fatal(err)
+	}
+	if len(top.AreaGroups) == 0 || top.AreaGroups[0].Areas[0].Path == "" {
+		t.Errorf("TOP のエリアに path がない: %+v", top.AreaGroups)
+	}
+}

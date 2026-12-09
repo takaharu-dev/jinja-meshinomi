@@ -6,3 +6,40 @@
 export function shrineHref(s: { id: string; path?: string }): string {
   return s.path || `/shrines/${encodeURIComponent(s.id)}`;
 }
+
+/** 悩み別の一覧ページの URL（例：/worries/career）。#68 */
+export function worryHref(slug: string): string {
+  return `/worries/${encodeURIComponent(slug)}`;
+}
+
+/**
+ * エリア別の一覧ページの URL（例：/tokyo/minato）。backend が返す path を使う。#68
+ * path を返さない古い backend のときだけ、クエリ付きの一覧（/shrines?area=minato）にする
+ */
+export function areaHref(a: { slug: string; path?: string }): string {
+  return a.path || `/shrines?area=${encodeURIComponent(a.slug)}`;
+}
+
+/**
+ * 一覧の検索条件（URL のクエリの形）から、一覧ページの URL を作る。#68
+ * - 悩みだけ → /worries/{悩み}
+ * - エリアだけ（URL が分かるとき） → /{都道府県}/{市区町村}
+ * - それ以外（両方・どちらもなし） → /shrines
+ * 残りの条件（こだわり・並び替え・キーワード・駅）はクエリで付ける
+ */
+export function shrineListHref(params: URLSearchParams, areaPathOf: (slug: string) => string | undefined): string {
+  const p = new URLSearchParams(params);
+  const worry = p.get("worry");
+  const area = p.get("area");
+  const areaPath = area ? areaPathOf(area) : undefined;
+  let path = "/shrines";
+  if (worry && !area) {
+    path = worryHref(worry);
+    p.delete("worry");
+  } else if (area && !worry && areaPath) {
+    path = areaPath;
+    p.delete("area");
+  }
+  const q = p.toString();
+  return q ? `${path}?${q}` : path;
+}

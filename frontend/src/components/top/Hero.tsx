@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router";
 import type { Option } from "../../types";
 import { searchPath } from "../../search";
+import { worryHref } from "../../paths";
 
 export default function Hero({ worries }: { worries: Option[] }) {
   const navigate = useNavigate();
@@ -29,7 +30,7 @@ export default function Hero({ worries }: { worries: Option[] }) {
         </form>
         <nav className="tb-worries" aria-label="悩みから探す">
           {worries.map((w) => (
-            <Link key={w.slug} to={`/shrines?worry=${w.slug}`}>
+            <Link key={w.slug} to={worryHref(w.slug)}>
               <i aria-hidden="true">{w.icon}</i>
               {w.label}
             </Link>

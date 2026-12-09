@@ -39,7 +39,7 @@ export function clampText(text: string, max = DESCRIPTION_MAX): string {
 
 /**
  * canonical の URL。クエリは付けない（/shrines?worry=career → /shrines）、末尾のスラッシュは外す。
- * 悩み別の一覧は、静的なパス（/worries/career など）を作ったときにそのパスを canonical にする。
+ * 悩み別・エリア別の一覧は /worries/career・/tokyo/minato のパスがあり、そちらが canonical になる（#68）。
  */
 export function canonicalUrl(pathname: string): string {
   const path = pathname.replace(/\/+$/, "") || "/";

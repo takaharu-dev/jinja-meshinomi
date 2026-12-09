@@ -65,6 +65,37 @@ func areaPath(areaSlug string) string {
 	return "/" + url.PathEscape(p.Pref) + "/" + url.PathEscape(p.City)
 }
 
+// fillAreaPaths は areas の各エリアに一覧ページの URL（Path）を入れる。areas・areaPrefs を置き換えたら呼ぶ
+func fillAreaPaths() {
+	for i := range areas {
+		areas[i].Path = areaPath(areas[i].Slug)
+	}
+}
+
+// data.go の仮のデータで作った topData にも、エリアの URL を入れ直す
+func init() {
+	fillAreaPaths()
+	topData = buildTopData()
+}
+
+// findAreaByPath は URL の都道府県・市区町村からエリアの slug を探す（例：tokyo, minato → minato）
+func findAreaByPath(pref, city string) (string, bool) {
+	if pref == "" || city == "" {
+		return "", false
+	}
+	for _, a := range areas {
+		if p := prefOf(a.Slug); p.Pref == pref && p.City == city {
+			return a.Slug, true
+		}
+	}
+	return "", false
+}
+
+// WorryPath は悩み別の一覧ページの URL（例：/worries/career）。#68
+func worryPath(slug string) string {
+	return "/worries/" + url.PathEscape(slug)
+}
+
 // Path は神社のページの URL（例：/tokyo/minato/atago-jinja）
 func (s Shrine) Path() string {
 	return areaPath(s.Area) + "/" + url.PathEscape(s.ID)

@@ -45,6 +45,8 @@ func TestSitemap(t *testing.T) {
 		"https://jinja-meshinomi.com/logs",
 		"https://jinja-meshinomi.com/about",
 		"https://jinja-meshinomi.com/tokyo/minato/atago",
+		"https://jinja-meshinomi.com/worries/career",
+		"https://jinja-meshinomi.com/tokyo/minato",
 		"https://jinja-meshinomi.com/features/career",
 		"https://jinja-meshinomi.com/logs/2026-10-24-hie",
 	}
@@ -54,7 +56,18 @@ func TestSitemap(t *testing.T) {
 		}
 	}
 	// 今は全件載せる
-	if n := len(sitemapStaticPaths) + len(shrines) + len(buildDeities()) + len(featureDefs) + len(logDefs); len(locs) != n {
+	lists := 0 // 悩み別・エリア別の一覧ページ（神社があるものだけ）
+	for _, w := range worries {
+		if (listQuery{worry: w.Slug}).count() > 0 {
+			lists++
+		}
+	}
+	for _, a := range areas {
+		if (listQuery{area: a.Slug}).count() > 0 {
+			lists++
+		}
+	}
+	if n := len(sitemapStaticPaths) + lists + len(shrines) + len(buildDeities()) + len(featureDefs) + len(logDefs); len(locs) != n {
 		t.Errorf("urls = %d, want %d", len(locs), n)
 	}
 	// 個人の保存リストは載せない

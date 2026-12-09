@@ -8,7 +8,7 @@ import { usePageMeta } from "../pageMeta";
 import { shrineDescription } from "../descriptions";
 import { shrineBreadcrumbJsonLd, shrineJsonLd } from "../structuredData";
 import "./ShrineDetailPage.css";
-import { shrineHref } from "../paths";
+import { areaHref, shrineHref, worryHref } from "../paths";
 
 const TABS = [
   { id: "d-info", label: "神社の情報" },
@@ -116,8 +116,8 @@ function Detail({ d }: { d: ShrineDetail }) {
     <article className="dpage">
       <div className="container phead">
         <nav className="crumb" aria-label="パンくずリスト">
-          <Link to="/">神社めし呑み</Link> ＞ <Link to={`/shrines?worry=${d.worry.slug}`}>{d.worry.label}</Link> ＞{" "}
-          <Link to={`/shrines?area=${d.area.slug}`}>{d.area.label}</Link> ＞ {d.name}
+          <Link to="/">神社めし呑み</Link> ＞ <Link to={worryHref(d.worry.slug)}>{d.worry.label}</Link> ＞{" "}
+          <Link to={areaHref(d.area)}>{d.area.label}</Link> ＞ {d.name}
         </nav>
         <div className="dtitle">
           <div>

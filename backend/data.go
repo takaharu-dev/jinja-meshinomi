@@ -14,6 +14,7 @@ type Option struct {
 	Slug  string `json:"slug"`
 	Label string `json:"label"`
 	Icon  string `json:"icon,omitempty"`
+	Path  string `json:"path,omitempty"` // エリアだけ：エリアの一覧ページの URL（例：/tokyo/minato）。#68
 }
 
 var worries = []Option{

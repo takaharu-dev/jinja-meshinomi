@@ -11,8 +11,8 @@ import {
 } from "react-router";
 import { fetchAreas, fetchDeities, fetchDeity, fetchFeature, fetchFeatures, fetchLog, fetchLogs, fetchStations, fetchShrine, fetchShrines, fetchTop, NotFoundError } from "./api";
 import { loadSaved } from "./saved";
-import { shrineHref } from "./paths";
-import type { ShrineItem } from "./types";
+import { shrineHref, shrineListHref } from "./paths";
+import type { ShrineItem, ShrineListResponse } from "./types";
 import SiteHeader from "./components/SiteHeader";
 import SiteFooter from "./components/SiteFooter";
 import TopPage from "./pages/TopPage";
@@ -46,8 +46,45 @@ async function load<T>(p: Promise<T>): Promise<T> {
 
 export const topLoader = ({ request }: LoaderFunctionArgs) => load(fetchTop(request.signal));
 
-export const shrineListLoader = ({ request }: LoaderFunctionArgs) =>
-  load(fetchShrines(new URL(request.url).searchParams.toString(), request.signal));
+/** 一覧のデータで分かるエリアの URL（/{都道府県}/{市区町村}） */
+const areaPathIn = (d: ShrineListResponse) => (slug: string) => d.filters.area.find((o) => o.slug === slug)?.path;
+
+/**
+ * 一覧：/shrines?...。悩みだけ・エリアだけのクエリ（/shrines?worry=career など）は、
+ * 悩み別・エリア別の一覧ページ（/worries/career・/tokyo/minato）へ移す。#68
+ */
+export const shrineListLoader = async ({ request }: LoaderFunctionArgs) => {
+  const url = new URL(request.url);
+  const d = await load(fetchShrines(url.searchParams.toString(), request.signal));
+  const to = shrineListHref(url.searchParams, areaPathIn(d));
+  if (!to.startsWith("/shrines")) throw redirect(to, 301);
+  return d;
+};
+
+/** 悩み別の一覧：/worries/{悩み}。#68 */
+export const worryListLoader = async ({ request, params }: LoaderFunctionArgs) => {
+  const q = new URLSearchParams(new URL(request.url).searchParams);
+  q.delete("worry");
+  q.set("worry", params.slug ?? "");
+  const d = await load(fetchShrines(q.toString(), request.signal));
+  // 存在しない悩み（backend は知らない値を無視するので、選ばれていない）は 404
+  if (!d.filters.worry.some((o) => o.selected && o.slug === params.slug)) throw data("Not Found", { status: 404 });
+  return d;
+};
+
+/** エリア別の一覧：/{都道府県}/{市区町村}。#68 */
+export const areaListLoader = async ({ request, params }: LoaderFunctionArgs) => {
+  const q = new URLSearchParams(new URL(request.url).searchParams);
+  ["area", "pref", "city"].forEach((k) => q.delete(k));
+  q.set("pref", params.pref ?? "");
+  q.set("city", params.city ?? "");
+  const d = await load(fetchShrines(q.toString(), request.signal));
+  const path = `/${params.pref}/${params.city}`;
+  if (!d.filters.area.some((o) => o.selected && o.path && decodeURI(o.path) === decodeURI(path))) {
+    throw data("Not Found", { status: 404 });
+  }
+  return d;
+};
 
 /**
  * 神社の詳細：/{都道府県}/{市区町村}/{神社ID}（#67）。神社は ID だけで引き、
@@ -143,6 +180,8 @@ export const routes: RouteObject[] = [
           { index: true, element: <TopPage />, loader: topLoader, hydrateFallbackElement: loading },
           { path: "shrines", element: <ShrineListPage />, loader: shrineListLoader, hydrateFallbackElement: loading },
           { path: "shrines/:id", element: <ShrineDetailPage />, loader: legacyShrineLoader, hydrateFallbackElement: loading },
+          { path: "worries/:slug", element: <ShrineListPage />, loader: worryListLoader, hydrateFallbackElement: loading },
+          { path: ":pref/:city", element: <ShrineListPage />, loader: areaListLoader, hydrateFallbackElement: loading },
           { path: ":pref/:city/:id", element: <ShrineDetailPage />, loader: shrineDetailLoader, hydrateFallbackElement: loading },
           { path: "areas", element: <AreasPage />, loader: areasLoader, hydrateFallbackElement: loading },
           { path: "stations", element: <StationsPage />, loader: stationsLoader, hydrateFallbackElement: loading },
