@@ -18,6 +18,8 @@ func TestBuildAreaPrefs(t *testing.T) {
 		{Slug: "kita", Pref: "osaka", PrefLabel: "大阪府"},
 		// 「kyoto-」だけの slug は空になるので外さない
 		{Slug: "kyoto-", Pref: "kyoto", PrefLabel: "京都府"},
+		// 「oita-」を外すと city だけになるので外さない（#73）
+		{Slug: "oita-city", Pref: "oita", PrefLabel: "大分県"},
 	})
 	want := map[string]string{
 		"minato":           "tokyo/minato",
@@ -27,6 +29,7 @@ func TestBuildAreaPrefs(t *testing.T) {
 		"osaka-kita":       "osaka/osaka-kita",
 		"kita":             "osaka/kita",
 		"kyoto-":           "kyoto/kyoto-",
+		"oita-city":        "oita/oita-city",
 	}
 	for slug, w := range want {
 		p := m[slug]

@@ -23,9 +23,14 @@ export default function DeityPage() {
     images: data.images ?? [],
     gallery: data.gallery ?? [],
   };
-  usePageMeta({ title: `${d.name}｜どんな神様？祀る神社`, description: deityDescription(d), type: "article" });
   // 神様の画像がなければ、祀っている神社の写真をメインにする
   const main = d.images[0] ?? d.gallery[0] ?? null;
+  usePageMeta({
+    title: `${d.name}｜どんな神様？祀る神社`,
+    description: deityDescription(d),
+    type: "article",
+    preloadImage: main?.url,
+  });
 
   return (
     <article className="container fpage">
