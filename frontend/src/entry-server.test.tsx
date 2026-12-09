@@ -66,6 +66,36 @@ describe("render", () => {
     expect(page.html).toContain("大山咋神（おおやまくいのかみ）");
   });
 
+  it("神社の詳細の head に、神社とパンくずの構造化データ（JSON-LD）が入る（#root には入れない）", async () => {
+    const detail = {
+      id: "hie", name: "日枝神社", kana: "ひえじんじゃ",
+      worry: { slug: "career", label: "仕事・出世" }, area: { slug: "chiyoda", label: "千代田区" },
+      groups: [], deities: [], tags: [], catch: "山王さん", stations: "溜池山王駅", address: "東京都千代田区永田町2-10-5",
+      mainPhoto: "", thumbs: [], images: [{ url: "https://img.example/hie.webp", alt: "山王鳥居" }], days: [],
+      info: [{ label: "ご利益", value: "仕事運" }], shops: [], sake: [], related: [], instagramUrl: "",
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(detail), { status: 200 })));
+
+    const page = await render("/shrines/hie", ORIGIN);
+    const blocks = [...page.head.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    expect(blocks.map((b) => b["@type"])).toEqual(["PlaceOfWorship", "BreadcrumbList"]);
+    expect(blocks[0]).toMatchObject({
+      name: "日枝神社",
+      alternateName: "ひえじんじゃ",
+      url: "https://jinja-meshinomi.com/shrines/hie",
+      address: { "@type": "PostalAddress", streetAddress: "東京都千代田区永田町2-10-5", addressCountry: "JP" },
+      image: ["https://img.example/hie.webp"],
+    });
+    expect(blocks[1].itemListElement.map((i: { name: string }) => i.name)).toEqual(["神社めし呑み", "仕事・出世", "千代田区", "日枝神社"]);
+    expect(page.html).not.toContain("application/ld+json");
+  });
+
+  it("ページが見つからないときは構造化データを出さない", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
+    const page = await render("/shrines/nope", ORIGIN);
+    expect(page.head).not.toContain("application/ld+json");
+  });
+
   it("神社の詳細で、データが入っていないブロックと行は出さない（タブからも外す）", async () => {
     const detail = {
       id: "koami", name: "小網神社", kana: "こあみじんじゃ",

@@ -66,6 +66,30 @@ describe("headTagsToHtml", () => {
   });
 });
 
+describe("構造化データ（jsonLd）", () => {
+  it("JSON-LD の script を出し、</script> で閉じられないようエスケープする", () => {
+    const html = headTagsToHtml(pageHeadTags({ jsonLd: [{ "@type": "Thing", name: "</script><b>A & B" }] }, "/"));
+    expect(html).toContain('<script type="application/ld+json">');
+    expect(html).not.toContain("</script><b>");
+    const json = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1] ?? "";
+    expect(JSON.parse(json)).toEqual({ "@type": "Thing", name: "</script><b>A & B" });
+  });
+
+  it("noindex のページでは出さない", () => {
+    const tags = pageHeadTags({ noindex: true, jsonLd: [{ "@type": "Thing" }] }, "/saved");
+    expect(tags.some((t) => t.tag === "script")).toBe(false);
+  });
+
+  it("ブラウザでページを移動したら、前のページの JSON-LD を消して入れ替える", () => {
+    document.head.innerHTML = '<script type="application/ld+json">{"old":true}</script>';
+    applyHeadTags(pageHeadTags({ jsonLd: [{ a: 1 }, { b: 2 }] }, "/"));
+    const scripts = () => [...document.head.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent);
+    expect(scripts()).toEqual(['{"a":1}', '{"b":2}']);
+    applyHeadTags(pageHeadTags({ title: "特集" }, "/features"));
+    expect(scripts()).toEqual([]);
+  });
+});
+
 describe("applyHeadTags", () => {
   it("head のタグを書き換え、無いタグは作り、要らないタグは消す", () => {
     document.head.innerHTML = '<title>old</title><meta name="description" content="old" />';

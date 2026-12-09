@@ -7,11 +7,12 @@ import AreaList from "../components/top/AreaList";
 import RecentLogs from "../components/top/RecentLogs";
 import InstagramBanner from "../components/top/InstagramBanner";
 import { usePageMeta } from "../pageMeta";
+import { websiteJsonLd } from "../structuredData";
 import "./TopPage.css";
 
 export default function TopPage() {
   const data = useLoaderData() as TopResponse;
-  usePageMeta({});
+  usePageMeta({ jsonLd: [websiteJsonLd()] });
 
   return (
     <>
