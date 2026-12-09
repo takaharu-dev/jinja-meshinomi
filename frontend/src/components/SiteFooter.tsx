@@ -8,21 +8,21 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
     title: "悩みから探す",
     links: [
-      { label: "仕事・出世", to: "/shrines?worry=career" },
-      { label: "恋愛・縁結び", to: "/shrines?worry=love" },
-      { label: "縁切り", to: "/shrines?worry=enkiri" },
-      { label: "金運", to: "/shrines?worry=money" },
-      { label: "厄除け", to: "/shrines?worry=yakuyoke" },
+      { label: "仕事・出世", to: "/worries/career" },
+      { label: "恋愛・縁結び", to: "/worries/love" },
+      { label: "縁切り", to: "/worries/enkiri" },
+      { label: "金運", to: "/worries/money" },
+      { label: "厄除け", to: "/worries/yakuyoke" },
     ],
   },
   {
     title: "エリアから探す",
     links: [
-      { label: "港区", to: "/shrines?area=minato" },
-      { label: "千代田区", to: "/shrines?area=chiyoda" },
-      { label: "中央区", to: "/shrines?area=chuo" },
-      { label: "新宿区", to: "/shrines?area=shinjuku" },
-      { label: "渋谷区", to: "/shrines?area=shibuya" },
+      { label: "港区", to: "/tokyo/minato" },
+      { label: "千代田区", to: "/tokyo/chiyoda" },
+      { label: "中央区", to: "/tokyo/chuo" },
+      { label: "新宿区", to: "/tokyo/shinjuku" },
+      { label: "渋谷区", to: "/tokyo/shibuya" },
     ],
   },
   {

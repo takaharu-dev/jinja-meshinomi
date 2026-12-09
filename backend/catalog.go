@@ -63,6 +63,7 @@ func (c *catalog) apply() {
 	areas = c.areas
 	areaGroups = c.areaGroups
 	areaPrefs = c.areaPrefs
+	fillAreaPaths()
 	shrines = c.shrines
 	featureDefs = c.featureDefs
 	logDefs = c.logDefs

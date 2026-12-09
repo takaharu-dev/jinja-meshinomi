@@ -9,7 +9,7 @@ import "./AreasPage.css";
 import "./DeitiesPage.css";
 import "./FeaturesPage.css";
 import "./ShrineListPage.css";
-import { shrineHref } from "../paths";
+import { shrineHref, worryHref } from "../paths";
 
 export default function DeityPage() {
   const data = useLoaderData() as DeityDetail;
@@ -53,7 +53,7 @@ export default function DeityPage() {
           {d.worries.length > 0 && (
             <div className="dhero__worries" aria-label="ご利益">
               {d.worries.map((w) => (
-                <Link key={w.slug} to={`/shrines?worry=${w.slug}`} className="tag">
+                <Link key={w.slug} to={worryHref(w.slug)} className="tag">
                   {w.label}
                 </Link>
               ))}

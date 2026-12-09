@@ -36,6 +36,7 @@ type ShrineItem struct {
 type FilterOption struct {
 	Slug     string `json:"slug"`
 	Label    string `json:"label"`
+	Path     string `json:"path,omitempty"` // エリアだけ：エリアの一覧ページの URL
 	Count    int    `json:"count"`
 	Selected bool   `json:"selected"`
 }
@@ -83,6 +84,10 @@ func parseListQuery(v url.Values) listQuery {
 	}
 	if _, ok := findOption(areas, v.Get("area")); ok {
 		q.area = v.Get("area")
+	}
+	// エリアの一覧ページ（/{都道府県}/{市区町村}）からは pref・city で指定する。#68
+	if slug, ok := findAreaByPath(v.Get("pref"), v.Get("city")); ok {
+		q.area = slug
 	}
 	if st := v.Get("station"); st != "" && slices.ContainsFunc(shrines, func(s Shrine) bool { return slices.Contains(s.StationList(), st) }) {
 		q.station = st
@@ -165,7 +170,7 @@ func singleOptions(opts []Option, selected string, hasAny func(slug string) bool
 		if on {
 			next = ""
 		}
-		out = append(out, FilterOption{Slug: o.Slug, Label: o.Label, Count: with(next).count(), Selected: on})
+		out = append(out, FilterOption{Slug: o.Slug, Label: o.Label, Path: o.Path, Count: with(next).count(), Selected: on})
 	}
 	return out
 }

@@ -288,6 +288,10 @@ func TestAPIFromDB(t *testing.T) {
 	if p := areaPrefs["kyoto-ukyo"]; p != (areaPref{Pref: "kyoto", PrefLabel: "京都府", City: "ukyo"}) {
 		t.Errorf("kyoto-ukyo = %+v", p)
 	}
+	// エリアの一覧ページの URL（#68）
+	if pd.Area.Path != "/tokyo/minato" {
+		t.Errorf("area.path = %s", pd.Area.Path)
+	}
 
 	var ld VisitLogDetail
 	getJSON(t, mux, "/api/logs/2026-10-24-hie", &ld)
@@ -298,6 +302,9 @@ func TestAPIFromDB(t *testing.T) {
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/sitemap.xml", nil))
 	body := rec.Body.String()
+	if !strings.Contains(body, "/worries/career<") || !strings.Contains(body, "/tokyo/minato<") || strings.Contains(body, "/tokyo/taito<") {
+		t.Errorf("sitemap の一覧ページ（神社が公開中のものだけ）: %s", body)
+	}
 	if !strings.Contains(body, "/tokyo/minato/atago<") || strings.Contains(body, "/draft<") || strings.Contains(body, "/features/hidden") {
 		t.Errorf("sitemap は公開中だけ: %s", body)
 	}

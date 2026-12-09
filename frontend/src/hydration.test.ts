@@ -80,7 +80,8 @@ describe("acceptPrerenderedData", () => {
   });
 });
 
-describe("書き出した /shrines を /shrines?worry=career で開いたとき", () => {
+// /shrines?worry=career は /worries/career へ移る（#68）ので、/shrines に残るクエリ（こだわり）で確かめる
+describe("書き出した /shrines を /shrines?k=sake で開いたとき", () => {
   const all = { items: Array.from({ length: 8 }, (_, i) => ({ id: `s${i}` })), total: 8 };
   const career = { items: all.items.slice(0, 4), total: 4 };
 
@@ -93,7 +94,7 @@ describe("書き出した /shrines を /shrines?worry=career で開いたとき"
     const win: PrerenderedWindow = { __prerenderedUrl: "/shrines", __staticRouterHydrationData: { loaderData: context.loaderData } };
 
     const fetch = vi.fn(async (req: string) =>
-      new Response(JSON.stringify(req.includes("worry=career") ? career : all), { status: 200 }),
+      new Response(JSON.stringify(req.includes("k=sake") ? career : all), { status: 200 }),
     );
     vi.stubGlobal("fetch", fetch);
     const { pathname, search } = new URL(url, ORIGIN);
@@ -106,9 +107,9 @@ describe("書き出した /shrines を /shrines?worry=career で開いたとき"
   }
 
   it("埋め込みデータ（8件）を使わず、API から取り直す（4件）", async () => {
-    const { fetch, loaderData } = await open("/shrines?worry=career");
+    const { fetch, loaderData } = await open("/shrines?k=sake");
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch.mock.calls[0][0]).toBe("/api/shrines?worry=career");
+    expect(fetch.mock.calls[0][0]).toBe("/api/shrines?k=sake");
     expect(loaderData).toContainEqual(career);
     expect(loaderData).not.toContainEqual(all);
   });

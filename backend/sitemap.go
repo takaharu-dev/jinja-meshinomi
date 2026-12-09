@@ -27,6 +27,17 @@ func siteURL() string {
 
 func sitemapPaths() []string {
 	paths := append([]string{}, sitemapStaticPaths...)
+	// 悩み別・エリア別の一覧ページ（神社が1件以上あるものだけ）。#68
+	for _, w := range worries {
+		if (listQuery{worry: w.Slug}).hasListed() {
+			paths = append(paths, worryPath(w.Slug))
+		}
+	}
+	for _, a := range areas {
+		if (listQuery{area: a.Slug}).hasListed() {
+			paths = append(paths, areaPath(a.Slug))
+		}
+	}
 	for _, s := range shrines {
 		if !s.Unlisted {
 			paths = append(paths, s.Path())
@@ -46,6 +57,16 @@ func sitemapPaths() []string {
 		}
 	}
 	return paths
+}
+
+// hasListed は、条件に合う神社のうち sitemap に載せるもの（Unlisted でないもの）が1件以上あるか
+func (q listQuery) hasListed() bool {
+	for _, s := range shrines {
+		if !s.Unlisted && q.match(s) {
+			return true
+		}
+	}
+	return false
 }
 
 type sitemapURL struct {

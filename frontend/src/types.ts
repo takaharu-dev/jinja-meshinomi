@@ -1,5 +1,6 @@
 // backend の JSON と対応
-export type Option = { slug: string; label: string; icon?: string };
+/** path はエリアだけ：エリアの一覧ページの URL（例：/tokyo/minato） */
+export type Option = { slug: string; label: string; icon?: string; path?: string };
 
 /** 写真（url は Cloudflare R2 の公開 URL、alt は説明） */
 /** 写真。credit・license・sourceUrl はフリー素材・生成AIの画像のときだけ（自分で撮った写真は空） */
@@ -54,7 +55,8 @@ export type ShrineItem = {
   image?: Photo;
 };
 
-export type FilterOption = { slug: string; label: string; count: number; selected: boolean };
+/** path はエリアだけ：エリアの一覧ページの URL */
+export type FilterOption = { slug: string; label: string; count: number; selected: boolean; path?: string };
 
 export type SortKey = "new" | "popular" | "near";
 
@@ -108,7 +110,7 @@ export type ShrineDetail = {
 };
 
 // ---------- エリア（backend/areas.go） ----------
-export type AreaCount = { slug: string; label: string; count: number };
+export type AreaCount = { slug: string; label: string; count: number; path?: string };
 
 export type AreaGroupCount = { name: string; areas: AreaCount[] };
 

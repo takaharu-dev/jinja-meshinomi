@@ -54,6 +54,67 @@ describe("render", () => {
     await expect(render("/tokyo/minato/hie", ORIGIN)).rejects.toThrow("リダイレクトされた（301）");
   });
 
+  describe("悩み別・エリア別の一覧ページ（#68）", () => {
+    const list = (worry?: string, area?: string) => ({
+      total: 1, q: "", station: "", sort: "new",
+      items: [{ id: "atago", path: "/tokyo/minato/atago", name: "愛宕神社", worry: { slug: "career", label: "仕事・出世" }, area: { slug: "minato", label: "港区", path: "/tokyo/minato" }, stations: "", access: "", benefit: "", catch: "", afterVisit: "", goshuin: false }],
+      filters: {
+        worry: [{ slug: "career", label: "仕事・出世", count: 1, selected: worry === "career" }],
+        area: [{ slug: "minato", label: "港区", path: "/tokyo/minato", count: 1, selected: area === "minato" }],
+        kodawari: [],
+      },
+    });
+    const stub = (body: object) => {
+      const fetch = vi.fn(async (_url: string) => new Response(JSON.stringify(body), { status: 200 }));
+      vi.stubGlobal("fetch", fetch);
+      return fetch;
+    };
+    const breadcrumb = (head: string) =>
+      [...head.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((b) => b["@type"] === "BreadcrumbList");
+
+    it("/worries/{悩み}：自分を canonical にし、パンくずを出す", async () => {
+      const fetch = stub(list("career"));
+      const page = await render("/worries/career", ORIGIN);
+      expect(page.status).toBe(200);
+      expect(fetch.mock.calls[0][0]).toContain("worry=career");
+      expect(page.head).toContain('<link rel="canonical" href="https://jinja-meshinomi.com/worries/career" />');
+      expect(page.html).toContain("仕事・出世で行きたい神社と参拝後のお店");
+      expect(breadcrumb(page.head).itemListElement.map((i: { item: string }) => i.item)).toEqual([
+        "https://jinja-meshinomi.com/",
+        "https://jinja-meshinomi.com/shrines",
+        "https://jinja-meshinomi.com/worries/career",
+      ]);
+    });
+
+    it("/{都道府県}/{市区町村}：pref・city で取得し、自分を canonical にする", async () => {
+      const fetch = stub(list(undefined, "minato"));
+      const page = await render("/tokyo/minato", ORIGIN);
+      expect(page.status).toBe(200);
+      expect(fetch.mock.calls[0][0]).toContain("pref=tokyo&city=minato");
+      expect(page.head).toContain('<link rel="canonical" href="https://jinja-meshinomi.com/tokyo/minato" />');
+      expect(page.html).toContain("港区の神社と参拝後のお店");
+      expect(page.html).toContain('href="/areas"');
+      expect(breadcrumb(page.head).itemListElement.map((i: { name: string }) => i.name)).toEqual(["神社めし呑み", "エリアから探す", "港区"]);
+    });
+
+    it("存在しない悩み・エリアは 404", async () => {
+      stub(list());
+      expect((await render("/worries/nope", ORIGIN)).status).toBe(404);
+      expect((await render("/tokyo/nope", ORIGIN)).status).toBe(404);
+    });
+
+    it("/shrines?worry=… と /shrines?area=… は一覧ページへ移す。/shrines はそのまま", async () => {
+      stub(list("career"));
+      await expect(render("/shrines?worry=career&sort=popular", ORIGIN)).rejects.toThrow("リダイレクトされた（301）");
+      stub(list(undefined, "minato"));
+      await expect(render("/shrines?area=minato", ORIGIN)).rejects.toThrow("リダイレクトされた（301）");
+      stub(list());
+      const page = await render("/shrines", ORIGIN);
+      expect(page.status).toBe(200);
+      expect(page.head).not.toContain("BreadcrumbList");
+    });
+  });
+
   it("神社の詳細に、くくりのタグとご祭神が入る", async () => {
     const detail = {
       id: "hie", path: "/tokyo/chiyoda/hie", prefecture: { slug: "tokyo", label: "東京都" }, name: "日枝神社", kana: "ひえじんじゃ",
@@ -174,7 +235,7 @@ describe("render", () => {
     expect(page.html).toContain("日枝神社");
     expect(page.head).toContain("<title>大山咋神｜どんな神様？祀る神社｜神社めし呑み</title>");
     expect(page.html).toContain("イメージ画像（生成AIで作成）");
-    expect(page.html).toContain('href="/shrines?worry=career"');
+    expect(page.html).toContain('href="/worries/career"');
     expect(page.html).toContain("別名：山末之大主神");
     expect(page.html).toContain("（CC BY-SA 4.0）");
   });
