@@ -6,6 +6,7 @@ import PhotoCredits from "../components/PhotoCredits";
 import SaveButton from "../components/SaveButton";
 import { usePageMeta } from "../pageMeta";
 import { shrineDescription } from "../descriptions";
+import { shrineBreadcrumbJsonLd, shrineJsonLd } from "../structuredData";
 import "./ShrineDetailPage.css";
 
 const TABS = [
@@ -22,6 +23,7 @@ export default function ShrineDetailPage() {
     title: d.name,
     description: shrineDescription(d),
     type: "article",
+    jsonLd: [shrineJsonLd(d), shrineBreadcrumbJsonLd(d)],
   });
   // 関連する神社へ移動したときにタブの状態などをリセットする
   return <Detail key={d.id} d={d} />;

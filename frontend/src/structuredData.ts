@@ -1,0 +1,52 @@
+// 構造化データ（JSON-LD）。usePageMeta の jsonLd に渡すと <head> に入る。
+// 種類は schema.org の語彙（https://schema.org/）に合わせる。
+import { canonicalUrl, clampText } from "./pageMeta";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./constants";
+import { shrineDescription } from "./descriptions";
+import type { ShrineDetail } from "./types";
+
+const CONTEXT = "https://schema.org";
+
+/** トップページ：サイトそのもの */
+export function websiteJsonLd(): object {
+  return {
+    "@context": CONTEXT,
+    "@type": "WebSite",
+    name: SITE_NAME,
+    url: `${SITE_URL}/`,
+    description: SITE_DESCRIPTION,
+    inLanguage: "ja",
+  };
+}
+
+/** 神社の詳細ページ：神社（PlaceOfWorship）。写真は登録されているものだけ（仮の枠の画像は入れない） */
+export function shrineJsonLd(d: ShrineDetail): object {
+  const images = (d.images ?? []).map((p) => p.url).filter(Boolean);
+  return {
+    "@context": CONTEXT,
+    "@type": "PlaceOfWorship",
+    name: d.name,
+    ...(d.kana ? { alternateName: d.kana } : {}),
+    description: clampText(shrineDescription(d)),
+    url: canonicalUrl(`/shrines/${d.id}`),
+    ...(d.address
+      ? { address: { "@type": "PostalAddress", streetAddress: d.address, addressCountry: "JP" } }
+      : {}),
+    ...(images.length ? { image: images } : {}),
+  };
+}
+
+/** 神社の詳細ページ：パンくずリスト。画面のパンくず（神社めし呑み ＞ 悩み ＞ エリア ＞ 神社名）と同じ並び */
+export function shrineBreadcrumbJsonLd(d: ShrineDetail): object {
+  const items = [
+    { name: SITE_NAME, url: `${SITE_URL}/` },
+    { name: d.worry.label, url: `${SITE_URL}/shrines?worry=${encodeURIComponent(d.worry.slug)}` },
+    { name: d.area.label, url: `${SITE_URL}/shrines?area=${encodeURIComponent(d.area.slug)}` },
+    { name: d.name, url: canonicalUrl(`/shrines/${d.id}`) },
+  ];
+  return {
+    "@context": CONTEXT,
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: it.url })),
+  };
+}

@@ -1,4 +1,4 @@
-// ページごとの <title>・description・canonical・OGP。
+// ページごとの <title>・description・canonical・OGP・構造化データ（JSON-LD）。
 // ブラウザでは document.head を書き換え、ビルド時の描画では HeadCollector に集めて HTML の <head> に入れる。
 import { createContext, useContext, useEffect } from "react";
 import { useLocation } from "react-router";
@@ -13,13 +13,21 @@ export type PageMeta = {
   type?: "website" | "article";
   /** 検索結果に出さない（保存リスト・404） */
   noindex?: boolean;
+  /** 構造化データ（JSON-LD）。作り方は src/structuredData.ts。noindex のページでは出さない */
+  jsonLd?: object[];
 };
 
-/** <head> に入れるタグ。name / property の meta、rel の link、title */
+/** <head> に入れるタグ。name / property の meta、rel の link、title、構造化データの script */
 export type HeadTag =
   | { tag: "title"; value: string }
   | { tag: "meta"; attr: "name" | "property"; key: string; value: string }
-  | { tag: "link"; key: "canonical"; value: string };
+  | { tag: "link"; key: "canonical"; value: string }
+  | { tag: "script"; key: "ld+json"; value: string };
+
+/** JSON-LD の文字列。<script> の中に置くので、</script> などで閉じられないよう < > & をエスケープする */
+export function jsonLdString(data: object): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
+}
 
 const DESCRIPTION_MAX = 120;
 
@@ -58,6 +66,9 @@ export function pageHeadTags(meta: PageMeta, pathname: string): HeadTag[] {
     { tag: "meta", attr: "property", key: "og:site_name", value: SITE_NAME },
     { tag: "meta", attr: "name", key: "twitter:card", value: "summary_large_image" },
   );
+  if (!meta.noindex) {
+    for (const data of meta.jsonLd ?? []) tags.push({ tag: "script", key: "ld+json", value: jsonLdString(data) });
+  }
   return tags;
 }
 
@@ -69,7 +80,9 @@ export function headTagsToHtml(tags: HeadTag[]): string {
     .map((t) =>
       t.tag === "title"
         ? `<title>${escapeAttr(t.value)}</title>`
-        : t.tag === "link"
+        : t.tag === "script"
+          ? `<script type="application/ld+json">${t.value}</script>`
+          : t.tag === "link"
           ? `<link rel="${t.key}" href="${escapeAttr(t.value)}" />`
           : `<meta ${t.attr}="${t.key}" content="${escapeAttr(t.value)}" />`,
     )
@@ -85,7 +98,20 @@ const OPTIONAL: { selector: string; key: string }[] = [
 
 /** ブラウザ用：document.head をタグのとおりに書き換える */
 export function applyHeadTags(tags: HeadTag[], doc: Document = document) {
+  // 構造化データはページごとに数が変わるので、いったん全部消して入れ直す
+  const ldScripts = tags.filter((t) => t.tag === "script");
+  const current = [...doc.head.querySelectorAll('script[type="application/ld+json"]')];
+  if (current.map((el) => el.textContent).join("\n") !== ldScripts.map((t) => t.value).join("\n")) {
+    current.forEach((el) => el.remove());
+    for (const t of ldScripts) {
+      const el = doc.createElement("script");
+      el.setAttribute("type", "application/ld+json");
+      el.textContent = t.value;
+      doc.head.appendChild(el);
+    }
+  }
   for (const t of tags) {
+    if (t.tag === "script") continue;
     if (t.tag === "title") {
       doc.title = t.value;
       continue;
