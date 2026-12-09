@@ -327,16 +327,22 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 	}
 
 	// 写真（神社・参拝記録・祭神）。photoable_type は管理画面の morph map の短い名前。
-	// 出典の列（credit・license・source_url）は後から足したので、まだない DB では出典なしで読む
+	// 出典の列（credit・license・source_url）と幅・高さの列（width・height）は後から足したので、
+	// まだない DB ではそれなしで読む
 	photosBy := map[string]map[int64][]Photo{"shrine": {}, "visit_log": {}, "deity": {}}
 	const photoQuery = `
-		SELECT photoable_type, photoable_id, path, COALESCE(caption, ''), %s FROM photos
+		SELECT photoable_type, photoable_id, path, COALESCE(caption, ''), %s, %s FROM photos
 		WHERE photoable_type IN ('shrine', 'visit_log', 'deity')
 		ORDER BY sort_order, id`
-	photoRows, err := db.QueryContext(ctx, fmt.Sprintf(photoQuery, "COALESCE(credit, ''), COALESCE(license, ''), COALESCE(source_url, '')"))
+	const creditCols, sizeCols = "COALESCE(credit, ''), COALESCE(license, ''), COALESCE(source_url, '')", "COALESCE(width, 0), COALESCE(height, 0)"
+	photoRows, err := db.QueryContext(ctx, fmt.Sprintf(photoQuery, creditCols, sizeCols))
+	if isUnknownColumn(err) {
+		log.Printf("catalog: photos の幅・高さの列がまだないので、幅・高さなしで読む: %v", err)
+		photoRows, err = db.QueryContext(ctx, fmt.Sprintf(photoQuery, creditCols, "0, 0"))
+	}
 	if isUnknownColumn(err) {
 		log.Printf("catalog: photos の出典の列がまだないので、出典なしで読む: %v", err)
-		photoRows, err = db.QueryContext(ctx, fmt.Sprintf(photoQuery, "'', '', ''"))
+		photoRows, err = db.QueryContext(ctx, fmt.Sprintf(photoQuery, "'', '', ''", "0, 0"))
 	}
 	if err != nil {
 		return nil, fmt.Errorf("photos: %w", err)
@@ -345,10 +351,11 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 		var typ, path string
 		var id int64
 		var p Photo
-		if err := photoRows.Scan(&typ, &id, &path, &p.Alt, &p.Credit, &p.License, &p.SourceURL); err != nil {
+		if err := photoRows.Scan(&typ, &id, &path, &p.Alt, &p.Credit, &p.License, &p.SourceURL, &p.Width, &p.Height); err != nil {
 			return err
 		}
 		p.URL = photoURL(base, path)
+		p.Srcset = photoSrcset(p.URL, p.Width)
 		photosBy[typ][id] = append(photosBy[typ][id], p)
 		return nil
 	}); err != nil {

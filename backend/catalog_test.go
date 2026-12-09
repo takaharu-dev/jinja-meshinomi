@@ -139,9 +139,9 @@ INSERT INTO photos (photoable_type, photoable_id, path, caption, sort_order) VAL
   ('shrine', 1, 'photos/atago-1.jpg', '出世の石段', 1),
   ('visit_log', 1, 'photos/hie-log.jpg', '赤坂の夜', 1),
   ('shop', 1, 'photos/shop.jpg', 'お店', 1);
-INSERT INTO photos (photoable_type, photoable_id, path, caption, credit, license, source_url, sort_order) VALUES
-  ('deity', 1, 'photos/homusubi.webp', NULL, '生成AIで作成', NULL, NULL, 1),
-  ('shrine', 1, 'photos/atago-3.webp', '愛宕神社の社殿', 'Example Author', 'CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:Atago.jpg', 3);
+INSERT INTO photos (photoable_type, photoable_id, path, width, height, caption, credit, license, source_url, sort_order) VALUES
+  ('deity', 1, 'photos/homusubi.webp', NULL, NULL, NULL, '生成AIで作成', NULL, NULL, 1),
+  ('shrine', 1, 'photos/atago-3.webp', 1600, 1200, '愛宕神社の社殿', 'Example Author', 'CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:Atago.jpg', 3);
 INSERT INTO deities (id, name, slug, kana, summary, aliases, description, myth) VALUES (1, '火産霊命', 'homusubinomikoto', 'ほむすびのみこと', '火の神', '軻遇突智・火之迦具土神', '一段落目\n\n二段落目', '神話'), (2, '豊受大神', NULL, NULL, NULL, NULL, NULL, NULL), (3, '大山咋神', 'ooyamakuinokami', 'おおやまくいのかみ', NULL, NULL, NULL, NULL);
 INSERT INTO deity_worry (deity_id, worry_id) VALUES (1, 3), (1, 1);
 INSERT INTO shrine_deity (shrine_id, deity_id, sort_order) VALUES (1, 2, 2), (1, 1, 1), (2, 3, 0);
@@ -206,6 +206,11 @@ func TestLoadCatalogFromDB(t *testing.T) {
 	}
 	if len(atago.Photos) != 3 || atago.Photos[0] != (Photo{URL: "https://img.example.test/photos/atago-1.jpg", Alt: "出世の石段"}) || atago.Photos[1].Alt != "愛宕神社" {
 		t.Errorf("写真（並び順・説明がなければ神社名）: %+v", atago.Photos)
+	}
+	// 幅が分かる WebP の写真は、幅を縮めた写真の srcset を出す（#69）
+	if p := atago.Photos[2]; p.Width != 1600 || p.Height != 1200 ||
+		p.Srcset != "https://img.example.test/photos/atago-3-w480.webp 480w, https://img.example.test/photos/atago-3-w960.webp 960w, https://img.example.test/photos/atago-3.webp 1600w" {
+		t.Errorf("写真の幅・srcset: %+v", p)
 	}
 
 	if len(atago.Deities) != 2 || atago.Deities[0] != (Deity{Name: "火産霊命", Kana: "ほむすびのみこと", Slug: "homusubinomikoto"}) || atago.Deities[1] != (Deity{Name: "豊受大神"}) {
@@ -393,6 +398,22 @@ func TestLoadCatalogWithoutDeityProfileColumns(t *testing.T) {
 	}
 	if len(c.deityProfiles) != 0 || len(c.shrines[1].Photos) != 3 {
 		t.Errorf("紹介なし・写真は読める: %+v / %+v", c.deityProfiles, c.shrines[1].Photos)
+	}
+}
+
+// 管理画面で写真の幅・高さの列を足す前の DB でも読める（#69）
+func TestLoadCatalogWithoutPhotoSize(t *testing.T) {
+	db := openTestDB(t)
+	if _, err := db.Exec("ALTER TABLE photos DROP COLUMN width, DROP COLUMN height"); err != nil {
+		t.Fatal(err)
+	}
+	c, err := loadCatalog(context.Background(), db)
+	if err != nil {
+		t.Fatalf("幅・高さの列がなくても読める: %v", err)
+	}
+	ps := c.shrines[1].Photos
+	if len(ps) != 3 || ps[2].Credit != "Example Author" || ps[2].Width != 0 || ps[2].Srcset != "" {
+		t.Errorf("出典は読め、幅・srcset はなし: %+v", ps)
 	}
 }
 

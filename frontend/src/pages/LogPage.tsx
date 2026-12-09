@@ -1,6 +1,6 @@
 import { Link, useLoaderData } from "react-router";
 import type { VisitLogDetail } from "../types";
-import Placeholder from "../components/Placeholder";
+import Placeholder, { HERO_SIZES } from "../components/Placeholder";
 import LogRow from "../components/LogRow";
 import { formatDate } from "../date";
 import { usePageMeta } from "../pageMeta";
@@ -11,7 +11,7 @@ import { shrineHref } from "../paths";
 
 export default function LogPage() {
   const l = useLoaderData() as VisitLogDetail;
-  usePageMeta({ title: l.title, description: logDescription(l), type: "article", preloadImage: l.images?.[0]?.url });
+  usePageMeta({ title: l.title, description: logDescription(l), type: "article", preloadImage: l.images?.[0] && { ...l.images[0], sizes: HERO_SIZES } });
 
   return (
     <article className="container logpage logpage--detail">

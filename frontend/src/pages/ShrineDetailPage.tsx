@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { Link, useLoaderData } from "react-router";
 import type { Deity, InfoRow, ShrineDetail } from "../types";
-import Placeholder from "../components/Placeholder";
+import Placeholder, { HERO_SIZES } from "../components/Placeholder";
 import PhotoCredits from "../components/PhotoCredits";
 import SaveButton from "../components/SaveButton";
 import { usePageMeta } from "../pageMeta";
@@ -25,7 +25,7 @@ export default function ShrineDetailPage() {
     description: shrineDescription(d),
     type: "article",
     jsonLd: [shrineJsonLd(d), shrineBreadcrumbJsonLd(d)],
-    preloadImage: d.images?.[0]?.url,
+    preloadImage: d.images?.[0] && { ...d.images[0], sizes: HERO_SIZES },
   });
   // 関連する神社へ移動したときにタブの状態などをリセットする
   return <Detail key={d.id} d={d} />;

@@ -95,6 +95,33 @@ type Photo struct {
 	Credit    string `json:"credit,omitempty"`    // 撮影者・作者（フリー素材・生成AIのとき。自分で撮った写真は空）
 	License   string `json:"license,omitempty"`   // ライセンス（例：CC BY-SA 4.0）
 	SourceURL string `json:"sourceUrl,omitempty"` // 元のページ
+	// 写真の幅・高さ（ピクセル）。分からなければ 0 で、出さない
+	Width  int `json:"width,omitempty"`
+	Height int `json:"height,omitempty"`
+	// 幅を縮めた写真も入れた srcset（例：".../abc-w480.webp 480w, .../abc.webp 1600w"）。縮めた写真がなければ出さない。#69
+	Srcset string `json:"srcset,omitempty"`
+}
+
+// photoVariantWidths は管理画面が作る、幅を縮めた写真の幅（jinja-meshinomi-admin の PhotoOptimizer::VARIANT_WIDTHS）
+var photoVariantWidths = []int{480, 960}
+
+// photoSrcset は写真の srcset。管理画面は WebP の写真に、元の幅より小さい幅の写真を
+// 「.webp を -w{幅}.webp にしたパス」で保存している。幅が分からない写真（前からある写真で、まだ作っていないもの）は空
+func photoSrcset(url string, width int) string {
+	base, ok := strings.CutSuffix(url, ".webp")
+	if !ok || width <= 0 {
+		return ""
+	}
+	parts := []string{}
+	for _, w := range photoVariantWidths {
+		if w < width {
+			parts = append(parts, fmt.Sprintf("%s-w%d.webp %dw", base, w, w))
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return strings.Join(append(parts, fmt.Sprintf("%s %dw", url, width)), ", ")
 }
 
 // Deity は祀られている神様

@@ -112,8 +112,20 @@ describe("applyHeadTags", () => {
 
 describe("メイン画像の先読み（#69）", () => {
   it("書き出す HTML には <link rel=preload as=image fetchpriority=high> を入れる", () => {
-    const html = headTagsToHtml(pageHeadTags({ title: "愛宕神社", preloadImage: "https://img.example/a.webp?x=1&y=2" }, "/tokyo/minato/atago"));
+    const html = headTagsToHtml(pageHeadTags({ title: "愛宕神社", preloadImage: { url: "https://img.example/a.webp?x=1&y=2" } }, "/tokyo/minato/atago"));
     expect(html).toContain('<link rel="preload" as="image" href="https://img.example/a.webp?x=1&amp;y=2" fetchpriority="high" />');
+  });
+
+  it("srcset がある写真は、img と同じ写真を選ぶよう imagesrcset・imagesizes も付ける", () => {
+    const html = headTagsToHtml(
+      pageHeadTags(
+        { title: "愛宕神社", preloadImage: { url: "https://img.example/a.webp", srcset: "https://img.example/a-w480.webp 480w, https://img.example/a.webp 1600w", sizes: "100vw" } },
+        "/tokyo/minato/atago",
+      ),
+    );
+    expect(html).toContain(
+      '<link rel="preload" as="image" href="https://img.example/a.webp" imagesrcset="https://img.example/a-w480.webp 480w, https://img.example/a.webp 1600w" imagesizes="100vw" fetchpriority="high" />',
+    );
   });
 
   it("画像がないページには入れない", () => {
@@ -122,7 +134,7 @@ describe("メイン画像の先読み（#69）", () => {
 
   it("ブラウザでページを移ったときは head に入れない", () => {
     document.head.innerHTML = "";
-    applyHeadTags(pageHeadTags({ title: "愛宕神社", preloadImage: "https://img.example/a.webp" }, "/tokyo/minato/atago"));
+    applyHeadTags(pageHeadTags({ title: "愛宕神社", preloadImage: { url: "https://img.example/a.webp" } }, "/tokyo/minato/atago"));
     expect(document.head.querySelector('link[rel="preload"]')).toBeNull();
   });
 });
