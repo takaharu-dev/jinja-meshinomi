@@ -11,7 +11,7 @@ import { shrineHref } from "../paths";
 
 export default function LogPage() {
   const l = useLoaderData() as VisitLogDetail;
-  usePageMeta({ title: l.title, description: logDescription(l), type: "article" });
+  usePageMeta({ title: l.title, description: logDescription(l), type: "article", preloadImage: l.images?.[0]?.url });
 
   return (
     <article className="container logpage logpage--detail">

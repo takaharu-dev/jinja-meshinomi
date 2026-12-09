@@ -25,6 +25,7 @@ export default function ShrineDetailPage() {
     description: shrineDescription(d),
     type: "article",
     jsonLd: [shrineJsonLd(d), shrineBreadcrumbJsonLd(d)],
+    preloadImage: d.images?.[0]?.url,
   });
   // 関連する神社へ移動したときにタブの状態などをリセットする
   return <Detail key={d.id} d={d} />;

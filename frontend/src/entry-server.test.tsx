@@ -94,6 +94,9 @@ describe("render", () => {
       image: ["https://img.example/hie.webp"],
     });
     expect(blocks[1].itemListElement.map((i: { name: string }) => i.name)).toEqual(["神社めし呑み", "仕事・出世", "千代田区", "日枝神社"]);
+    // メイン写真は head で先読みし、img も優先して読み込む（#69）
+    expect(page.head).toContain('<link rel="preload" as="image" href="https://img.example/hie.webp" fetchpriority="high" />');
+    expect(page.html).toMatch(/<img[^>]*fetchPriority="high"|<img[^>]*fetchpriority="high"/);
     expect(page.html).not.toContain("application/ld+json");
   });
 
