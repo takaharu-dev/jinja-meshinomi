@@ -17,6 +17,10 @@
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://backend-five-navy-16.vercel.app/api/:path*" },
     { "source": "/sitemap.xml", "destination": "https://backend-five-navy-16.vercel.app/api/sitemap.xml" },
-    { "source": "/(.*)", "destination": "/spa.html" }
+    { "source": "/saved", "destination": "/spa.html" },
+    { "source": "/shrines/:id", "destination": "/spa.html" },
+    { "source": "/deities/:slug", "destination": "/spa.html" },
+    { "source": "/features/:id", "destination": "/spa.html" },
+    { "source": "/logs/:id", "destination": "/spa.html" }
   ]
 }
