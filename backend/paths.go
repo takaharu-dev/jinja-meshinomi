@@ -34,7 +34,7 @@ type areaRef struct {
 
 // buildAreaPrefs はエリアごとに URL の市区町村 slug を決める。
 // slug の頭に「都道府県の slug-」が付いていれば外す（kyoto-ukyo → ukyo、osaka-kita → kita）。
-// 外すと同じ都道府県の別のエリアと同じになるときは、元の slug のまま使う。
+// 外すと同じ都道府県の別のエリアと同じになるとき、残りが空や「city」（oita-city など）のときは、元の slug のまま使う。
 func buildAreaPrefs(refs []areaRef) map[string]areaPref {
 	taken := map[string]bool{} // "都道府県/市区町村" で使われているもの（元の slug）
 	for _, r := range refs {
@@ -43,12 +43,17 @@ func buildAreaPrefs(refs []areaRef) map[string]areaPref {
 	m := make(map[string]areaPref, len(refs))
 	for _, r := range refs {
 		city := r.Slug
-		if short, ok := strings.CutPrefix(r.Slug, r.Pref+"-"); ok && short != "" && !taken[r.Pref+"/"+short] {
+		if short, ok := strings.CutPrefix(r.Slug, r.Pref+"-"); ok && keepableCity(short) && !taken[r.Pref+"/"+short] {
 			city = short
 		}
 		m[r.Slug] = areaPref{Pref: r.Pref, PrefLabel: r.PrefLabel, City: city}
 	}
 	return m
+}
+
+// keepableCity は、頭の「都道府県-」を外した残りを市区町村の slug に使ってよいか
+func keepableCity(short string) bool {
+	return short != "" && short != "city"
 }
 
 // prefOf はエリアの都道府県と市区町村。分からないエリアは東京都・エリアの slug にする
