@@ -108,6 +108,8 @@ export type ShrineDetail = {
   catch: string;
   stations: string;
   address: string;
+  /** 公式サイトの URL。分からない神社はない（#78） */
+  officialUrl?: string;
   mainPhoto: string;
   thumbs: string[];
   /** 写真（先頭がメイン写真）。空なら mainPhoto・thumbs の仮の枠を出す */

@@ -34,6 +34,8 @@ export function shrineJsonLd(d: ShrineDetail): object {
       ? { address: { "@type": "PostalAddress", streetAddress: d.address, addressCountry: "JP" } }
       : {}),
     ...(images.length ? { image: images } : {}),
+    // 公式サイト（#78）。同じ神社を指すページとして Google に伝える
+    ...(d.officialUrl ? { sameAs: [d.officialUrl] } : {}),
   };
 }
 

@@ -36,9 +36,9 @@ function visibleRows(rows: InfoRow[]): InfoRow[] {
   return rows.filter((r) => r.value?.trim());
 }
 
-function Table({ rows, deities }: { rows: InfoRow[]; deities?: Deity[] }) {
+function Table({ rows, deities, officialUrl }: { rows: InfoRow[]; deities?: Deity[]; officialUrl?: string }) {
   const shown = visibleRows(rows);
-  if (shown.length === 0) return null;
+  if (shown.length === 0 && !officialUrl) return null;
   return (
     <table className="tbl">
       <tbody>
@@ -48,9 +48,28 @@ function Table({ rows, deities }: { rows: InfoRow[]; deities?: Deity[] }) {
             <td>{r.label === "ご祭神" && deities?.length ? <DeityLinks deities={deities} /> : r.value}</td>
           </tr>
         ))}
+        {officialUrl && (
+          <tr>
+            <th scope="row">公式サイト</th>
+            <td>
+              <a href={officialUrl} target="_blank" rel="noopener">
+                {siteLabel(officialUrl)}
+              </a>
+            </td>
+          </tr>
+        )}
       </tbody>
     </table>
   );
+}
+
+/** 公式サイトのリンクの文字。URL のホスト名（www. は外す）。読めなければ URL のまま */
+function siteLabel(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
 }
 
 /** ご祭神。祭神ページがある神様はリンクにする */
@@ -95,7 +114,7 @@ function Detail({ d }: { d: ShrineDetail }) {
   const shops = d.shops ?? [];
   const sake = visibleRows(d.sake ?? []);
   const shown: Record<string, boolean> = {
-    "d-info": info.length > 0,
+    "d-info": info.length > 0 || !!d.officialUrl,
     "d-shops": shops.length > 0,
     "d-sake": sake.length > 0,
     "d-access": true,
@@ -186,7 +205,7 @@ function Detail({ d }: { d: ShrineDetail }) {
           {shown["d-info"] && (
             <section id="d-info">
               <h2 className="st">神社の情報</h2>
-              <Table rows={info} deities={d.deities} />
+              <Table rows={info} deities={d.deities} officialUrl={d.officialUrl} />
             </section>
           )}
 

@@ -55,6 +55,7 @@ CREATE TABLE shrines (
   catch VARCHAR(255) NOT NULL,
   benefit VARCHAR(255) NOT NULL,
   address VARCHAR(255) NOT NULL,
+  official_url VARCHAR(2048) NULL,
   highlight VARCHAR(255) NULL,
   after_visit VARCHAR(255) NOT NULL,
   popularity INT UNSIGNED NOT NULL DEFAULT 0,

@@ -115,10 +115,10 @@ INSERT INTO areas (id, prefecture_id, slug, label, area_group_id, sort_order) VA
   (1, 1, 'chiyoda', '千代田区', 1, 1), (2, 1, 'minato', '港区', 1, 2), (3, 1, 'taito', '台東区', 2, 1),
   (4, 2, 'kyoto-ukyo', '右京区', 2, 2);
 INSERT INTO stations (id, name, area_id) VALUES (1, '神谷町駅', 2), (2, '虎ノ門ヒルズ駅', 2), (3, '溜池山王駅', 1), (4, '赤坂駅', 1);
-INSERT INTO shrines (id, slug, name, kana, area_id, catch, benefit, address, highlight, after_visit, popularity, has_goshuin, is_published, created_at) VALUES
-  (1, 'atago', '愛宕神社', 'あたごじんじゃ', 2, '出世の石段', '出世・仕事運', '東京都港区愛宕1-5-3', '86段の石段', '近くの蕎麦屋で一杯', 98, 1, 1, '2026-11-01 00:00:00'),
-  (2, 'hie', '日枝神社', 'ひえじんじゃ', 1, '山王さん', '仕事運', '東京都千代田区永田町2-10-5', NULL, '赤坂で一杯', 80, 0, 1, '2026-11-02 00:00:00'),
-  (3, 'draft', '下書きの神社', 'したがき', 3, '未公開', '-', '-', NULL, '-', 1, 0, 0, '2026-11-03 00:00:00');
+INSERT INTO shrines (id, slug, name, kana, area_id, catch, benefit, address, official_url, highlight, after_visit, popularity, has_goshuin, is_published, created_at) VALUES
+  (1, 'atago', '愛宕神社', 'あたごじんじゃ', 2, '出世の石段', '出世・仕事運', '東京都港区愛宕1-5-3', 'https://www.atago-jinja.com/', '86段の石段', '近くの蕎麦屋で一杯', 98, 1, 1, '2026-11-01 00:00:00'),
+  (2, 'hie', '日枝神社', 'ひえじんじゃ', 1, '山王さん', '仕事運', '東京都千代田区永田町2-10-5', NULL, NULL, '赤坂で一杯', 80, 0, 1, '2026-11-02 00:00:00'),
+  (3, 'draft', '下書きの神社', 'したがき', 3, '未公開', '-', '-', NULL, NULL, '-', 1, 0, 0, '2026-11-03 00:00:00');
 INSERT INTO shrine_worry (shrine_id, worry_id, is_primary) VALUES (1, 3, 0), (1, 1, 1), (2, 1, 1), (3, 2, 1);
 INSERT INTO shrine_station (shrine_id, station_id, walk_minutes, is_nearest, sort_order) VALUES
   (1, 1, 5, 1, 1), (1, 2, 8, 0, 2), (2, 4, NULL, 0, 1), (2, 3, NULL, 1, 2);
@@ -287,6 +287,15 @@ func TestAPIFromDB(t *testing.T) {
 	// 神社の URL は /{都道府県}/{市区町村}/{神社}（#67）
 	var pd ShrineDetail
 	getJSON(t, mux, "/api/shrines/atago", &pd)
+	// 公式サイト（#78）
+	if pd.OfficialURL != "https://www.atago-jinja.com/" {
+		t.Errorf("公式サイト: %q", pd.OfficialURL)
+	}
+	var hd ShrineDetail
+	getJSON(t, mux, "/api/shrines/hie", &hd)
+	if hd.OfficialURL != "" {
+		t.Errorf("公式サイトがない神社: %q", hd.OfficialURL)
+	}
 	if pd.Path != "/tokyo/minato/atago" || pd.Prefecture != (Option{Slug: "tokyo", Label: "東京都"}) {
 		t.Errorf("path = %s, prefecture = %+v", pd.Path, pd.Prefecture)
 	}
@@ -398,6 +407,21 @@ func TestLoadCatalogWithoutDeityProfileColumns(t *testing.T) {
 	}
 	if len(c.deityProfiles) != 0 || len(c.shrines[1].Photos) != 3 {
 		t.Errorf("紹介なし・写真は読める: %+v / %+v", c.deityProfiles, c.shrines[1].Photos)
+	}
+}
+
+// 管理画面で公式サイトの列を足す前の DB でも読める（#78）
+func TestLoadCatalogWithoutOfficialURL(t *testing.T) {
+	db := openTestDB(t)
+	if _, err := db.Exec("ALTER TABLE shrines DROP COLUMN official_url"); err != nil {
+		t.Fatal(err)
+	}
+	c, err := loadCatalog(context.Background(), db)
+	if err != nil {
+		t.Fatalf("公式サイトの列がなくても読める: %v", err)
+	}
+	if len(c.shrines) != 2 || c.shrines[1].OfficialURL != "" {
+		t.Errorf("神社は読め、公式サイトはなし: %+v", c.shrines)
 	}
 }
 
