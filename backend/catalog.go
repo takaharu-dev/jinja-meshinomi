@@ -118,11 +118,19 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 		return nil, fmt.Errorf("worry_scenes: %w", err)
 	}
 
-	// エリア（都道府県の順 → 都道府県の中の順）。TOP とエリアから探すページは都道府県ごとにまとめる（#82）
-	areaRows, err := db.QueryContext(ctx, `
+	// エリア（都道府県コード → 市区町村コードの順。コードがないものは最後）。
+	// TOP とエリアから探すページは都道府県ごとにまとめる（#82）。
+	// コードの列は後から足した（#86）ので、まだない DB では並び順（sort_order）で並べる
+	const areaQuery = `
 		SELECT a.slug, a.label, p.slug, p.label
 		FROM areas a JOIN prefectures p ON p.id = a.prefecture_id
-		ORDER BY p.sort_order, p.id, a.sort_order, a.id`)
+		ORDER BY %s`
+	areaRows, err := db.QueryContext(ctx, fmt.Sprintf(areaQuery,
+		"p.code IS NULL, p.code, p.id, a.code IS NULL, a.code, a.id"))
+	if isUnknownColumn(err) {
+		log.Printf("catalog: prefectures・areas の code がまだないので、並び順で並べる: %v", err)
+		areaRows, err = db.QueryContext(ctx, fmt.Sprintf(areaQuery, "p.sort_order, p.id, a.sort_order, a.id"))
+	}
 	if err != nil {
 		return nil, fmt.Errorf("areas: %w", err)
 	}
