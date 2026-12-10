@@ -6,6 +6,7 @@ import PhotoCredits from "../components/PhotoCredits";
 import SaveButton from "../components/SaveButton";
 import { usePageMeta } from "../pageMeta";
 import { shrineDescription } from "../descriptions";
+import { googleMapsEmbedUrl, googleMapsUrl } from "../maps";
 import { shrineBreadcrumbJsonLd, shrineJsonLd } from "../structuredData";
 import "./ShrineDetailPage.css";
 import { areaHref, shrineHref, worryHref } from "../paths";
@@ -124,7 +125,7 @@ function Detail({ d }: { d: ShrineDetail }) {
   const tabKey = tabs.map((t) => t.id).join(",");
   const tabIds = useMemo(() => tabKey.split(","), [tabKey]);
   const [active, setActive] = useActiveSection(tabIds);
-  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.address)}`;
+  const mapUrl = googleMapsUrl(d.address, d.location);
 
   const jump = (id: string) => (e: MouseEvent) => {
     e.preventDefault();
@@ -248,9 +249,23 @@ function Detail({ d }: { d: ShrineDetail }) {
                 { label: "最寄り駅", value: d.stations },
               ]}
             />
-            <a className="map" href={mapUrl} target="_blank" rel="noopener noreferrer">
-              <Placeholder label="地図（Googleマップで開く）" />
-            </a>
+            {d.location ? (
+              <div className="map map--embed">
+                <iframe
+                  title={`${d.name}の地図`}
+                  src={googleMapsEmbedUrl(d.location)}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+                <a href={mapUrl} target="_blank" rel="noopener noreferrer">
+                  Googleマップで開く
+                </a>
+              </div>
+            ) : (
+              <a className="map" href={mapUrl} target="_blank" rel="noopener noreferrer">
+                <Placeholder label="地図（Googleマップで開く）" />
+              </a>
+            )}
           </section>
 
           <section id="d-reel" className="dreel">

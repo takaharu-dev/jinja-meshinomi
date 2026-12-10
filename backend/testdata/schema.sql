@@ -56,6 +56,8 @@ CREATE TABLE shrines (
   benefit VARCHAR(255) NOT NULL,
   address VARCHAR(255) NOT NULL,
   official_url VARCHAR(2048) NULL,
+  latitude DECIMAL(9, 6) NULL,
+  longitude DECIMAL(9, 6) NULL,
   highlight VARCHAR(255) NULL,
   after_visit VARCHAR(255) NOT NULL,
   popularity INT UNSIGNED NOT NULL DEFAULT 0,

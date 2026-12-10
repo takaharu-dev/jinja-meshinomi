@@ -119,6 +119,8 @@ INSERT INTO shrines (id, slug, name, kana, area_id, catch, benefit, address, off
   (1, 'atago', '愛宕神社', 'あたごじんじゃ', 2, '出世の石段', '出世・仕事運', '東京都港区愛宕1-5-3', 'https://www.atago-jinja.com/', '86段の石段', '近くの蕎麦屋で一杯', 98, 1, 1, '2026-11-01 00:00:00'),
   (2, 'hie', '日枝神社', 'ひえじんじゃ', 1, '山王さん', '仕事運', '東京都千代田区永田町2-10-5', NULL, NULL, '赤坂で一杯', 80, 0, 1, '2026-11-02 00:00:00'),
   (3, 'draft', '下書きの神社', 'したがき', 3, '未公開', '-', '-', NULL, NULL, '-', 1, 0, 0, '2026-11-03 00:00:00');
+UPDATE shrines SET latitude = 35.664918, longitude = 139.748543 WHERE id = 1;
+UPDATE shrines SET latitude = 35.674952 WHERE id = 2;
 INSERT INTO shrine_worry (shrine_id, worry_id, is_primary) VALUES (1, 3, 0), (1, 1, 1), (2, 1, 1), (3, 2, 1);
 INSERT INTO shrine_station (shrine_id, station_id, walk_minutes, is_nearest, sort_order) VALUES
   (1, 1, 5, 1, 1), (1, 2, 8, 0, 2), (2, 4, NULL, 0, 1), (2, 3, NULL, 1, 2);
@@ -219,6 +221,9 @@ func TestLoadCatalogFromDB(t *testing.T) {
 	if len(atago.Groups) != 0 {
 		t.Errorf("くくりがなければ空: %+v", atago.Groups)
 	}
+	if atago.Location == nil || *atago.Location != (Location{Lat: 35.664918, Lng: 139.748543}) {
+		t.Errorf("緯度・経度: %+v", atago.Location)
+	}
 
 	hie := c.shrines[0]
 	if len(hie.Groups) != 2 || hie.Groups[0] != (Option{Slug: "tokyo-jissha", Label: "東京十社"}) || hie.Groups[1].Slug != "jingu" {
@@ -226,6 +231,9 @@ func TestLoadCatalogFromDB(t *testing.T) {
 	}
 	if hie.Nearest != "溜池山王駅" || hie.WalkMin != -1 || hie.Access() != "溜池山王駅" || hie.Has(kodawariNearStation) {
 		t.Errorf("徒歩分数が分からない駅: %q %d %q", hie.Nearest, hie.WalkMin, hie.Access())
+	}
+	if hie.Location != nil {
+		t.Errorf("経度がなければ緯度・経度なし: %+v", hie.Location)
 	}
 	if !hie.Has("solo") || hie.Highlight != "" {
 		t.Errorf("日枝神社: %+v", hie)
@@ -279,6 +287,9 @@ func TestAPIFromDB(t *testing.T) {
 	}
 	if len(d.Deities) != 2 || d.Info[1] != (InfoRow{Label: "ご祭神", Value: "火産霊命（ほむすびのみこと）・豊受大神"}) {
 		t.Errorf("祭神: deities=%+v info=%+v", d.Deities, d.Info)
+	}
+	if d.Location == nil || d.Location.Lat != 35.664918 || d.Location.Lng != 139.748543 {
+		t.Errorf("緯度・経度: %+v", d.Location)
 	}
 	if code := getJSON(t, mux, "/api/shrines/draft", nil); code != http.StatusNotFound {
 		t.Errorf("非公開の神社は 404: %d", code)
@@ -422,6 +433,21 @@ func TestLoadCatalogWithoutOfficialURL(t *testing.T) {
 	}
 	if len(c.shrines) != 2 || c.shrines[1].OfficialURL != "" {
 		t.Errorf("神社は読め、公式サイトはなし: %+v", c.shrines)
+	}
+}
+
+// 管理画面で緯度・経度の列を足す前の DB でも、地図なしで読める（#80）
+func TestLoadCatalogWithoutLocation(t *testing.T) {
+	db := openTestDB(t)
+	if _, err := db.Exec("ALTER TABLE shrines DROP COLUMN latitude, DROP COLUMN longitude"); err != nil {
+		t.Fatal(err)
+	}
+	c, err := loadCatalog(context.Background(), db)
+	if err != nil {
+		t.Fatalf("緯度・経度の列がなくても読める: %v", err)
+	}
+	if len(c.shrines) != 2 || c.shrines[1].Location != nil {
+		t.Errorf("神社は読め、緯度・経度はなし: %+v", c.shrines)
 	}
 }
 

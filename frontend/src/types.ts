@@ -90,6 +90,9 @@ export type RelatedShrine = { id: string; path: string; name: string; area: stri
 /** 祀られている神様 */
 export type Deity = { name: string; kana?: string; slug?: string };
 
+/** 緯度・経度（世界測地系） */
+export type Location = { lat: number; lng: number };
+
 export type ShrineDetail = {
   id: string;
   /** このページの URL（例：/tokyo/minato/atago-jinja） */
@@ -110,6 +113,8 @@ export type ShrineDetail = {
   address: string;
   /** 公式サイトの URL。分からない神社はない（#78） */
   officialUrl?: string;
+  /** 緯度・経度。あれば詳細ページに地図を埋め込む。なければ「Googleマップで開く」の枠 */
+  location?: Location;
   mainPhoto: string;
   thumbs: string[];
   /** 写真（先頭がメイン写真）。空なら mainPhoto・thumbs の仮の枠を出す */

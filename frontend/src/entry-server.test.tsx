@@ -192,6 +192,26 @@ describe("render", () => {
     expect(page.html).not.toContain("application/ld+json");
   });
 
+  it("緯度・経度があれば地図を埋め込み、構造化データに位置を入れる。なければ「Googleマップで開く」の枠（#80）", async () => {
+    const base = {
+      id: "atago", path: "/tokyo/minato/atago", prefecture: { slug: "tokyo", label: "東京都" }, name: "愛宕神社", kana: "",
+      worry: { slug: "career", label: "仕事・出世" }, area: { slug: "minato", label: "港区" },
+      groups: [], deities: [], tags: [], catch: "", stations: "", address: "東京都港区愛宕1-5-3", mainPhoto: "", thumbs: [], days: [],
+      images: [], info: [], shops: [], sake: [], related: [], instagramUrl: "",
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...base, location: { lat: 35.664918, lng: 139.748543 } }), { status: 200 })));
+    let page = await render("/tokyo/minato/atago", ORIGIN);
+    expect(page.html).toContain('<iframe title="愛宕神社の地図" src="https://maps.google.com/maps?q=35.664918%2C139.748543&amp;z=16&amp;hl=ja&amp;output=embed"');
+    expect(page.html).toContain('href="https://www.google.com/maps/search/?api=1&amp;query=35.664918%2C139.748543"');
+    const blocks = [...page.head.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    expect(blocks[0].geo).toEqual({ "@type": "GeoCoordinates", latitude: 35.664918, longitude: 139.748543 });
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(base), { status: 200 })));
+    page = await render("/tokyo/minato/atago", ORIGIN);
+    expect(page.html).not.toContain("<iframe");
+    expect(page.html).toContain("地図（Googleマップで開く）");
+  });
+
   it("写真に srcset があれば、img と先読みのタグに縮めた写真と枠の大きさを入れる（#69）", async () => {
     const srcset = "https://img.example/hie-w480.webp 480w, https://img.example/hie-w960.webp 960w, https://img.example/hie.webp 1600w";
     const detail = {

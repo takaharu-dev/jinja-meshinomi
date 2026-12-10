@@ -330,6 +330,9 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 	if err := loadGroups(ctx, db, c.shrines, shrineIndex); err != nil {
 		return nil, fmt.Errorf("shrine_shrine_group: %w", err)
 	}
+	if err := loadLocations(ctx, db, c.shrines, shrineIndex); err != nil {
+		return nil, fmt.Errorf("shrines.latitude: %w", err)
+	}
 
 	// 写真（神社・参拝記録・祭神）。photoable_type は管理画面の morph map の短い名前。
 	// 出典の列（credit・license・source_url）と幅・高さの列（width・height）は後から足したので、
@@ -472,6 +475,32 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 }
 
 // loadDeities は神社ごとの祭神を、管理画面で並べた順（先頭が主祭神）に読む。
+// loadLocations は神社の緯度・経度（詳細ページの地図に使う）を読む。両方入っている神社だけ。
+// 後から足した列なので、まだない DB（管理画面のマイグレーション前）では地図なしで続ける
+func loadLocations(ctx context.Context, db *sql.DB, shrines []Shrine, index map[int64]int) error {
+	rows, err := db.QueryContext(ctx, `
+		SELECT id, latitude, longitude FROM shrines
+		WHERE latitude IS NOT NULL AND longitude IS NOT NULL`)
+	if isUnknownColumn(err) {
+		log.Printf("catalog: shrines.latitude・longitude がまだないので、地図なしで読む: %v", err)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return scanAll(rows, func() error {
+		var id int64
+		var loc Location
+		if err := rows.Scan(&id, &loc.Lat, &loc.Lng); err != nil {
+			return err
+		}
+		if i, ok := index[id]; ok {
+			shrines[i].Location = &loc
+		}
+		return nil
+	})
+}
+
 // deities.slug は後から足した列なので、まだない DB（管理画面のマイグレーション前）では slug なしで読む
 func loadDeities(ctx context.Context, db *sql.DB, shrines []Shrine, index map[int64]int) error {
 	const q = `
