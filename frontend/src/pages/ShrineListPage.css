@@ -33,9 +33,12 @@
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr);
   gap: 10px;
-  align-items: center;
+  /* チップが折り返しても、見出しは1行目のチップの横に置く */
+  align-items: start;
 }
 .qrow__label {
+  /* 1行目のチップ（上下 6px の余白＋枠線）と高さを揃える */
+  padding-top: 8px;
   font-size: 12px;
   font-weight: 700;
   color: var(--sub);
@@ -219,6 +222,9 @@
   .qrow {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
+  }
+  .qrow__label {
+    padding-top: 0;
   }
   .qchips {
     flex-wrap: nowrap;
