@@ -35,6 +35,7 @@ type ShrineDetail struct {
 	Catch        string          `json:"catch"`
 	Stations     string          `json:"stations"`
 	Address      string          `json:"address"`
+	Location     *Location       `json:"location,omitempty"` // 緯度・経度。なければ省き、地図の代わりに「Googleマップで開く」の枠を出す
 	MainPhoto    string          `json:"mainPhoto"`
 	Thumbs       []string        `json:"thumbs"`
 	Images       []Photo         `json:"images"` // 写真（先頭がメイン写真）。写真がまだなければ空で、mainPhoto・thumbs の仮の枠を出す
@@ -151,7 +152,7 @@ func buildShrineDetail(s Shrine) ShrineDetail {
 	return ShrineDetail{
 		ID: s.ID, Path: s.Path(), Prefecture: Option{Slug: pref.Pref, Label: pref.PrefLabel}, Name: s.Name, Kana: s.Kana,
 		Worry: Option{Slug: w.Slug, Label: w.Label}, Area: a, Groups: groups, Deities: deities,
-		Tags: tags, Catch: s.Catch, Stations: s.Stations, Address: s.Address,
+		Tags: tags, Catch: s.Catch, Stations: s.Stations, Address: s.Address, Location: s.Location,
 		MainPhoto: mainPhoto, Thumbs: galleryThumbs, Images: images, Days: days, Info: info, Shops: shops,
 		Sake:         sake,
 		Related:      relatedShrines(s, 3),

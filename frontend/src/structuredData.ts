@@ -33,6 +33,7 @@ export function shrineJsonLd(d: ShrineDetail): object {
     ...(d.address
       ? { address: { "@type": "PostalAddress", streetAddress: d.address, addressCountry: "JP" } }
       : {}),
+    ...(d.location ? { geo: { "@type": "GeoCoordinates", latitude: d.location.lat, longitude: d.location.lng } } : {}),
     ...(images.length ? { image: images } : {}),
   };
 }
