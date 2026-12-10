@@ -97,10 +97,13 @@ button {
   text-align: center;
 }
 
-/* 写真が入ったとき。大きさは各ページの .ph の指定をそのまま使い、はみ出す分は切り取る */
+/* 写真が入ったとき。大きさは各ページの .ph の指定をそのまま使い、はみ出す分は切り取る。
+   img の width・height 属性（写真の元の大きさ。読み込み前の枠の確保用）がそのまま高さにならないよう、
+   高さは auto にして各ページの aspect-ratio・height で決める（#88） */
 .ph--img {
   display: block;
   width: 100%;
+  height: auto;
   object-fit: cover;
 }
 
