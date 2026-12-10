@@ -109,11 +109,10 @@ INSERT INTO worries (id, slug, label, icon, sort_order) VALUES
   (1, 'career', '仕事・出世', '出', 1), (2, 'love', '恋愛・縁結び', '縁', 2), (3, 'money', '金運', '金', 3);
 INSERT INTO worry_scenes (worry_id, text, sort_order) VALUES
   (1, '上司のことで沈んでいる日', 1), (1, '仕事の節目の前', 2);
-INSERT INTO prefectures (id, slug, label) VALUES (1, 'tokyo', '東京都'), (2, 'kyoto', '京都府');
-INSERT INTO area_groups (id, name, sort_order) VALUES (1, '都心', 1), (2, '下町', 2);
-INSERT INTO areas (id, prefecture_id, slug, label, area_group_id, sort_order) VALUES
-  (1, 1, 'chiyoda', '千代田区', 1, 1), (2, 1, 'minato', '港区', 1, 2), (3, 1, 'taito', '台東区', 2, 1),
-  (4, 2, 'kyoto-ukyo', '右京区', 2, 2);
+INSERT INTO prefectures (id, code, slug, label, sort_order) VALUES (1, '13', 'tokyo', '東京都', 2), (2, '26', 'kyoto', '京都府', 1);
+INSERT INTO areas (id, prefecture_id, code, slug, label, sort_order) VALUES
+  (1, 1, '13101', 'chiyoda', '千代田区', 3), (2, 1, '13103', 'minato', '港区', 1), (3, 1, '13106', 'taito', '台東区', 2),
+  (4, 2, '26108', 'kyoto-ukyo', '右京区', 1);
 INSERT INTO stations (id, name, area_id) VALUES (1, '神谷町駅', 2), (2, '虎ノ門ヒルズ駅', 2), (3, '溜池山王駅', 1), (4, '赤坂駅', 1);
 INSERT INTO shrines (id, slug, name, kana, area_id, catch, benefit, address, official_url, highlight, after_visit, popularity, has_goshuin, is_published, created_at) VALUES
   (1, 'atago', '愛宕神社', 'あたごじんじゃ', 2, '出世の石段', '出世・仕事運', '東京都港区愛宕1-5-3', 'https://www.atago-jinja.com/', '86段の石段', '近くの蕎麦屋で一杯', 98, 1, 1, '2026-11-01 00:00:00'),
@@ -183,8 +182,8 @@ func TestLoadCatalogFromDB(t *testing.T) {
 	if len(c.worries) != 3 || c.worries[0].Slug != "career" || c.worries[0].Icon != "出" {
 		t.Errorf("worries = %+v", c.worries)
 	}
-	if len(c.areas) != 4 || c.areas[0].Slug != "chiyoda" || c.areas[3].Slug != "kyoto-ukyo" {
-		t.Errorf("エリアは都道府県の順 → 都道府県の中の順: %+v", c.areas)
+	if got := optionSlugs(c.areas); got != "chiyoda,minato,taito,kyoto-ukyo" {
+		t.Errorf("エリアは都道府県コード → 市区町村コードの順（#86）: %s", got)
 	}
 	if len(c.shrines) != 2 || c.shrines[0].ID != "hie" || c.shrines[1].ID != "atago" {
 		t.Fatalf("公開中の神社だけを新着順に: %+v", c.shrines)
@@ -455,6 +454,50 @@ func TestLoadCatalogWithoutDeityProfileColumns(t *testing.T) {
 	}
 	if len(c.deityProfiles) != 0 || len(c.shrines[1].Photos) != 3 {
 		t.Errorf("紹介なし・写真は読める: %+v / %+v", c.deityProfiles, c.shrines[1].Photos)
+	}
+}
+
+func optionSlugs(opts []Option) string {
+	s := make([]string, 0, len(opts))
+	for _, o := range opts {
+		s = append(s, o.Slug)
+	}
+	return strings.Join(s, ",")
+}
+
+// 管理画面でコードの列を足す前の DB では、並び順（sort_order）で並べる（#86）
+func TestLoadCatalogWithoutCode(t *testing.T) {
+	db := openTestDB(t)
+	if _, err := db.Exec("ALTER TABLE prefectures DROP COLUMN code"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("ALTER TABLE areas DROP COLUMN code"); err != nil {
+		t.Fatal(err)
+	}
+	c, err := loadCatalog(context.Background(), db)
+	if err != nil {
+		t.Fatalf("コードの列がなくても読める: %v", err)
+	}
+	if got := optionSlugs(c.areas); got != "kyoto-ukyo,minato,taito,chiyoda" {
+		t.Errorf("並び順で並べる: %s", got)
+	}
+}
+
+// 管理画面で並び順の列を消したあとの DB でも、コード順で読める（#86）
+func TestLoadCatalogWithoutSortOrder(t *testing.T) {
+	db := openTestDB(t)
+	if _, err := db.Exec("ALTER TABLE prefectures DROP COLUMN sort_order"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("ALTER TABLE areas DROP COLUMN sort_order"); err != nil {
+		t.Fatal(err)
+	}
+	c, err := loadCatalog(context.Background(), db)
+	if err != nil {
+		t.Fatalf("並び順の列がなくても読める: %v", err)
+	}
+	if got := optionSlugs(c.areas); got != "chiyoda,minato,taito,kyoto-ukyo" {
+		t.Errorf("コード順で並べる: %s", got)
 	}
 }
 
