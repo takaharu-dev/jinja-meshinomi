@@ -166,6 +166,25 @@
 .map:hover .ph {
   color: var(--shu);
 }
+/* 緯度・経度があるときの埋め込み地図 */
+.map--embed iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: inherit;
+}
+.map--embed a {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--shu);
+}
+@media (min-width: 768px) {
+  .map--embed iframe {
+    aspect-ratio: 2 / 1;
+  }
+}
 
 .dreel p {
   margin: 0 0 12px;

@@ -26,6 +26,9 @@ func TestShrineDetail(t *testing.T) {
 	if len(d.Days) == 0 || len(d.Shops) != 2 || len(d.Thumbs) != 5 {
 		t.Errorf("days=%d shops=%d thumbs=%d", len(d.Days), len(d.Shops), len(d.Thumbs))
 	}
+	if d.Location != nil {
+		t.Errorf("緯度・経度がなければ location を省く: %+v", d.Location)
+	}
 	// 同じ悩み（仕事・出世）の神社が人気順で並ぶ
 	var rel []string
 	for _, r := range d.Related {

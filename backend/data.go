@@ -76,8 +76,15 @@ type Shrine struct {
 	Sake      *ShrineSake // 地酒の情報（DB から読んだときだけ。nil なら仮の文章を出す）
 	Deities   []Deity     // 祀られている神様（先頭が主祭神）。未入力なら詳細ページに出さない
 	Groups    []Option    // くくり（東京十社・神宮・大社 など）。未入力なら詳細ページに出さない
+	Location  *Location   // 緯度・経度（DB から読んだときだけ）。nil なら詳細ページに地図を埋め込まない
 
 	Unlisted bool // true にすると sitemap.xml に載せない（未完成のページ用）
+}
+
+// Location は神社の緯度・経度（世界測地系）
+type Location struct {
+	Lat float64 `json:"lat"`
+	Lng float64 `json:"lng"`
 }
 
 type Shop struct {
