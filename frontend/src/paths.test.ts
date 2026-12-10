@@ -19,6 +19,10 @@ describe("paths", () => {
     ["area=unknown", "/shrines?area=unknown"],
     ["worry=career&area=minato", "/shrines?worry=career&area=minato"],
     ["", "/shrines"],
+    ["pref=kyoto", "/kyoto"],
+    ["pref=kyoto&k=goshuin", "/kyoto?k=goshuin"],
+    ["pref=tokyo&area=minato", "/tokyo/minato"],
+    ["pref=kyoto&worry=career", "/shrines?pref=kyoto&worry=career"],
     ["station=神谷町駅", `/shrines?station=${encodeURIComponent("神谷町駅")}`],
   ])("一覧の URL：%s → %s", (query, want) => {
     expect(shrineListHref(new URLSearchParams(query), areaPathOf)).toBe(want);

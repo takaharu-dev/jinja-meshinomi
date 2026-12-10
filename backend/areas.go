@@ -11,17 +11,23 @@ type AreaCount struct {
 	Count int    `json:"count"`
 }
 
+// AreaGroupCount は都道府県1つ分（登録されている市区町村すべて。神社がなければ count 0）
 type AreaGroupCount struct {
 	Name  string      `json:"name"`
+	Path  string      `json:"path"`  // 都道府県の一覧ページの URL（例：/kyoto）
+	Count int         `json:"count"` // その都道府県の神社の数
 	Areas []AreaCount `json:"areas"`
 }
 
+// buildAreas は「エリアから探す」ページのデータ。都道府県 → 市区町村の順（#82）
 func buildAreas() []AreaGroupCount {
-	out := make([]AreaGroupCount, 0, len(topData.AreaGroups))
-	for _, g := range topData.AreaGroups {
-		gc := AreaGroupCount{Name: g.Name, Areas: make([]AreaCount, 0, len(g.Areas))}
-		for _, a := range g.Areas {
-			gc.Areas = append(gc.Areas, AreaCount{Slug: a.Slug, Label: a.Label, Path: a.Path, Count: listQuery{area: a.Slug}.count()})
+	out := []AreaGroupCount{}
+	for _, p := range prefectures() {
+		gc := AreaGroupCount{Name: p.Label, Path: p.Path, Count: listQuery{pref: p.Slug}.count(), Areas: []AreaCount{}}
+		for _, a := range areas {
+			if prefOf(a.Slug).Pref == p.Slug {
+				gc.Areas = append(gc.Areas, AreaCount{Slug: a.Slug, Label: a.Label, Path: a.Path, Count: listQuery{area: a.Slug}.count()})
+			}
 		}
 		out = append(out, gc)
 	}

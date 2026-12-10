@@ -47,7 +47,6 @@ type catalog struct {
 	worries     []Option
 	worryDays   map[string][]string
 	areas       []Option
-	areaGroups  []areaGroupDef
 	areaPrefs   map[string]areaPref
 	shrines     []Shrine
 	featureDefs []featureDef
@@ -61,7 +60,6 @@ func (c *catalog) apply() {
 	worries = c.worries
 	worryDays = c.worryDays
 	areas = c.areas
-	areaGroups = c.areaGroups
 	areaPrefs = c.areaPrefs
 	fillAreaPaths()
 	shrines = c.shrines
@@ -120,30 +118,24 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 		return nil, fmt.Errorf("worry_scenes: %w", err)
 	}
 
-	// エリアとエリアグループ（グループの順 → グループ内の順）
+	// エリア（都道府県の順 → 都道府県の中の順）。TOP とエリアから探すページは都道府県ごとにまとめる（#82）
 	areaRows, err := db.QueryContext(ctx, `
-		SELECT a.slug, a.label, g.name, p.slug, p.label
-		FROM areas a JOIN area_groups g ON g.id = a.area_group_id JOIN prefectures p ON p.id = a.prefecture_id
-		ORDER BY g.sort_order, g.id, a.sort_order, a.id`)
+		SELECT a.slug, a.label, p.slug, p.label
+		FROM areas a JOIN prefectures p ON p.id = a.prefecture_id
+		ORDER BY p.sort_order, p.id, a.sort_order, a.id`)
 	if err != nil {
 		return nil, fmt.Errorf("areas: %w", err)
 	}
 	var areaRefs []areaRef
 	if err := scanAll(areaRows, func() error {
 		var o Option
-		var group string
 		var ref areaRef
-		if err := areaRows.Scan(&o.Slug, &o.Label, &group, &ref.Pref, &ref.PrefLabel); err != nil {
+		if err := areaRows.Scan(&o.Slug, &o.Label, &ref.Pref, &ref.PrefLabel); err != nil {
 			return err
 		}
 		ref.Slug = o.Slug
 		areaRefs = append(areaRefs, ref)
 		c.areas = append(c.areas, o)
-		if n := len(c.areaGroups); n == 0 || c.areaGroups[n-1].Name != group {
-			c.areaGroups = append(c.areaGroups, areaGroupDef{Name: group})
-		}
-		g := &c.areaGroups[len(c.areaGroups)-1]
-		g.Areas = append(g.Areas, o.Slug)
 		return nil
 	}); err != nil {
 		return nil, fmt.Errorf("areas: %w", err)

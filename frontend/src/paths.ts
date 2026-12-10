@@ -24,6 +24,7 @@ export function areaHref(a: { slug: string; path?: string }): string {
  * 一覧の検索条件（URL のクエリの形）から、一覧ページの URL を作る。#68
  * - 悩みだけ → /worries/{悩み}
  * - エリアだけ（URL が分かるとき） → /{都道府県}/{市区町村}
+ * - 都道府県だけ（エリア・悩みなし） → /{都道府県}（#82）。エリアを選んだら都道府県は外す（エリアで決まるため）
  * - それ以外（両方・どちらもなし） → /shrines
  * 残りの条件（こだわり・並び替え・キーワード・駅）はクエリで付ける
  */
@@ -32,8 +33,13 @@ export function shrineListHref(params: URLSearchParams, areaPathOf: (slug: strin
   const worry = p.get("worry");
   const area = p.get("area");
   const areaPath = area ? areaPathOf(area) : undefined;
+  const pref = p.get("pref");
+  if (area) p.delete("pref");
   let path = "/shrines";
-  if (worry && !area) {
+  if (pref && !area && !worry) {
+    path = `/${encodeURIComponent(pref)}`;
+    p.delete("pref");
+  } else if (worry && !area && !pref) {
     path = worryHref(worry);
     p.delete("worry");
   } else if (area && !worry && areaPath) {

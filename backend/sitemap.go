@@ -33,6 +33,11 @@ func sitemapPaths() []string {
 			paths = append(paths, worryPath(w.Slug))
 		}
 	}
+	for _, p := range prefectures() {
+		if (listQuery{pref: p.Slug}).hasListed() {
+			paths = append(paths, p.Path)
+		}
+	}
 	for _, a := range areas {
 		if (listQuery{area: a.Slug}).hasListed() {
 			paths = append(paths, areaPath(a.Slug))

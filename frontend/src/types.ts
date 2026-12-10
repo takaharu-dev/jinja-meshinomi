@@ -33,7 +33,8 @@ export type ShrineCard = {
 
 export type Feature = { id: string; title: string; summary: string };
 
-export type AreaGroup = { name: string; areas: Option[] };
+/** TOP の「エリアから探す」の都道府県1つ分（神社のある市区町村だけ）。path は都道府県の一覧ページ（#82） */
+export type AreaGroup = { name: string; path?: string; count?: number; areas: Option[] };
 
 /** date は YYYY-MM-DD */
 export type VisitLog = { id: string; date: string; title: string; worry: string; shrine: RelatedShrine };
@@ -72,9 +73,15 @@ export type FilterOption = { slug: string; label: string; count: number; selecte
 export type SortKey = "new" | "popular" | "near";
 
 export type ShrineListResponse = {
+  /** 都道府県（都道府県で絞ったとき・エリアを選んだときのその都道府県）。path は都道府県の一覧ページ（#82） */
+  prefecture?: Option;
   total: number;
   items: ShrineItem[];
-  filters: { worry: FilterOption[]; area: FilterOption[]; kodawari: FilterOption[] };
+  /**
+   * prefecture：都道府県が決まっていなければ神社のある都道府県すべて、決まっていればその都道府県だけ。
+   * area：都道府県が決まっているときだけ、その都道府県の市区町村（#82）
+   */
+  filters: { worry: FilterOption[]; prefecture?: FilterOption[]; area: FilterOption[]; kodawari: FilterOption[] };
   q: string;
   station: string;
   sort: SortKey;
@@ -130,7 +137,8 @@ export type ShrineDetail = {
 // ---------- エリア（backend/areas.go） ----------
 export type AreaCount = { slug: string; label: string; count: number; path?: string };
 
-export type AreaGroupCount = { name: string; areas: AreaCount[] };
+/** 「エリアから探す」の都道府県1つ分。path は都道府県の一覧ページ、count はその都道府県の神社の数（#82） */
+export type AreaGroupCount = { name: string; path?: string; count?: number; areas: AreaCount[] };
 
 // ---------- 祭神（backend/deities.go） ----------
 export type DeityCount = { slug: string; name: string; kana?: string; count: number; summary?: string; image?: Photo };

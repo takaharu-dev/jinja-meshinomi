@@ -96,6 +96,38 @@ func findAreaByPath(pref, city string) (string, bool) {
 	return "", false
 }
 
+// prefPath は都道府県の一覧ページの URL（例：/kyoto）
+func prefPath(pref string) string {
+	return "/" + url.PathEscape(pref)
+}
+
+// prefectures はエリアのある都道府県（エリアの並び順で最初に出てきた順）
+func prefectures() []Option {
+	var out []Option
+	seen := map[string]bool{}
+	for _, a := range areas {
+		p := prefOf(a.Slug)
+		if !seen[p.Pref] {
+			seen[p.Pref] = true
+			out = append(out, Option{Slug: p.Pref, Label: p.PrefLabel, Path: prefPath(p.Pref)})
+		}
+	}
+	return out
+}
+
+// findPrefecture は slug から都道府県を探す（エリアのある都道府県だけ）
+func findPrefecture(slug string) (Option, bool) {
+	if slug == "" {
+		return Option{}, false
+	}
+	for _, p := range prefectures() {
+		if p.Slug == slug {
+			return p, true
+		}
+	}
+	return Option{}, false
+}
+
 // WorryPath は悩み別の一覧ページの URL（例：/worries/career）。#68
 func worryPath(slug string) string {
 	return "/worries/" + url.PathEscape(slug)

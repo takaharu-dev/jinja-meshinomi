@@ -10,7 +10,7 @@ export default function AreaList({ groups }: { groups: AreaGroup[] }) {
       <div className="tb-areas">
         {groups.map((g) => (
           <div key={g.name}>
-            <b>{g.name}</b>
+            <b>{g.path ? <Link to={g.path}>{g.name}</Link> : g.name}</b>
             {g.areas.map((a) => (
               <Link key={a.slug} to={areaHref(a)}>{a.label}</Link>
             ))}

@@ -97,6 +97,33 @@ describe("render", () => {
       expect(breadcrumb(page.head).itemListElement.map((i: { name: string }) => i.name)).toEqual(["神社めし呑み", "エリアから探す", "港区"]);
     });
 
+    it("/{都道府県}/{市区町村}：パンくずのエリアの上に都道府県を挟む（#82）", async () => {
+      stub({ ...list(undefined, "minato"), prefecture: { slug: "tokyo", label: "東京都", path: "/tokyo" } });
+      const page = await render("/tokyo/minato", ORIGIN);
+      expect(page.html).toContain('href="/tokyo"');
+      expect(breadcrumb(page.head).itemListElement.map((i: { name: string }) => i.name)).toEqual(["神社めし呑み", "エリアから探す", "東京都", "港区"]);
+    });
+
+    it("/{都道府県}：pref だけで取得し、見出し・canonical・パンくずを出す（#82）", async () => {
+      const fetch = stub({ ...list(), prefecture: { slug: "tokyo", label: "東京都", path: "/tokyo" } });
+      const page = await render("/tokyo", ORIGIN);
+      expect(page.status).toBe(200);
+      expect(fetch.mock.calls[0][0]).toContain("pref=tokyo");
+      expect(fetch.mock.calls[0][0]).not.toContain("city=");
+      expect(page.head).toContain('<link rel="canonical" href="https://jinja-meshinomi.com/tokyo" />');
+      expect(page.html).toContain("東京都の神社と参拝後のお店");
+      expect(breadcrumb(page.head).itemListElement.map((i: { item: string }) => i.item)).toEqual([
+        "https://jinja-meshinomi.com/",
+        "https://jinja-meshinomi.com/areas",
+        "https://jinja-meshinomi.com/tokyo",
+      ]);
+    });
+
+    it("存在しない都道府県（backend が都道府県を返さない）は 404（#82）", async () => {
+      stub(list());
+      expect((await render("/nowhere", ORIGIN)).status).toBe(404);
+    });
+
     it("存在しない悩み・エリアは 404", async () => {
       stub(list());
       expect((await render("/worries/nope", ORIGIN)).status).toBe(404);
@@ -108,7 +135,10 @@ describe("render", () => {
       await expect(render("/shrines?worry=career&sort=popular", ORIGIN)).rejects.toThrow("リダイレクトされた（301）");
       stub(list(undefined, "minato"));
       await expect(render("/shrines?area=minato", ORIGIN)).rejects.toThrow("リダイレクトされた（301）");
+      stub({ ...list(), prefecture: { slug: "tokyo", label: "東京都", path: "/tokyo" } });
+      await expect(render("/shrines?pref=tokyo", ORIGIN)).rejects.toThrow("リダイレクトされた（301）");
       stub(list());
+      expect((await render("/shrines?pref=nowhere", ORIGIN)).status).toBe(200);
       const page = await render("/shrines", ORIGIN);
       expect(page.status).toBe(200);
       expect(page.head).not.toContain("BreadcrumbList");

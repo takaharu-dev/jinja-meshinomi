@@ -154,7 +154,7 @@ INSERT INTO shrine_shrine_group (shrine_id, shrine_group_id) VALUES (2, 1), (2, 
 // useCatalog は DB から読んだデータで API の変数を置き換え、テストの後に元に戻す
 func useCatalog(t *testing.T, db *sql.DB) *catalog {
 	t.Helper()
-	orig := catalog{worries, worryDays, areas, areaGroups, areaPrefs, shrines, featureDefs, logDefs, deityProfiles}
+	orig := catalog{worries, worryDays, areas, areaPrefs, shrines, featureDefs, logDefs, deityProfiles}
 	t.Cleanup(func() { orig.apply() })
 	c, err := loadCatalog(context.Background(), db)
 	if err != nil {
@@ -183,8 +183,8 @@ func TestLoadCatalogFromDB(t *testing.T) {
 	if len(c.worries) != 3 || c.worries[0].Slug != "career" || c.worries[0].Icon != "出" {
 		t.Errorf("worries = %+v", c.worries)
 	}
-	if len(c.areaGroups) != 2 || c.areaGroups[0].Name != "都心" || strings.Join(c.areaGroups[0].Areas, ",") != "chiyoda,minato" {
-		t.Errorf("areaGroups = %+v", c.areaGroups)
+	if len(c.areas) != 4 || c.areas[0].Slug != "chiyoda" || c.areas[3].Slug != "kyoto-ukyo" {
+		t.Errorf("エリアは都道府県の順 → 都道府県の中の順: %+v", c.areas)
 	}
 	if len(c.shrines) != 2 || c.shrines[0].ID != "hie" || c.shrines[1].ID != "atago" {
 		t.Fatalf("公開中の神社だけを新着順に: %+v", c.shrines)
@@ -263,8 +263,15 @@ func TestAPIFromDB(t *testing.T) {
 	if top.MainFeature.Title != "仕事でモヤモヤした日に行きたい神社2選" || len(top.SubFeatures) != 1 || len(top.RecentLogs) != 1 {
 		t.Errorf("TOP: %+v", top)
 	}
-	if len(top.AreaGroups) != 2 || len(top.AreaGroups[1].Areas) != 2 {
-		t.Errorf("エリアグループ: %+v", top.AreaGroups)
+	// TOP のエリアは都道府県ごと。神社のある都道府県・市区町村だけ（#82）
+	if len(top.AreaGroups) != 1 || top.AreaGroups[0].Name != "東京都" || top.AreaGroups[0].Path != "/tokyo" || top.AreaGroups[0].Count != 2 ||
+		len(top.AreaGroups[0].Areas) != 2 || top.AreaGroups[0].Areas[0].Slug != "chiyoda" || top.AreaGroups[0].Areas[1].Slug != "minato" {
+		t.Errorf("TOP のエリア: %+v", top.AreaGroups)
+	}
+	var ag []AreaGroupCount
+	getJSON(t, mux, "/api/areas", &ag)
+	if len(ag) != 2 || ag[0].Name != "東京都" || len(ag[0].Areas) != 3 || ag[1].Name != "京都府" || ag[1].Path != "/kyoto" || ag[1].Count != 0 || ag[1].Areas[0].Label != "右京区" {
+		t.Errorf("エリアから探す（都道府県 → 市区町村。神社のない都道府県・市区町村も出す）: %+v", ag)
 	}
 
 	var list ShrineListResponse
@@ -275,6 +282,33 @@ func TestAPIFromDB(t *testing.T) {
 	getJSON(t, mux, "/api/shrines?sort=near", &list)
 	if list.Items[0].ID != "atago" {
 		t.Errorf("近い順で徒歩分数が分からない神社は最後: %+v", list.Items)
+	}
+
+	// 都道府県の一覧ページ（/{都道府県}）は pref だけで絞る（#82）
+	list = ShrineListResponse{}
+	getJSON(t, mux, "/api/shrines?pref=tokyo", &list)
+	if list.Total != 2 || list.Prefecture == nil || *list.Prefecture != (Option{Slug: "tokyo", Label: "東京都", Path: "/tokyo"}) {
+		t.Errorf("都道府県で絞る: total=%d prefecture=%+v", list.Total, list.Prefecture)
+	}
+	for _, o := range list.Filters.Area {
+		if prefOf(o.Slug).Pref != "tokyo" {
+			t.Errorf("エリアのチップはその都道府県の市区町村だけ: %+v", list.Filters.Area)
+		}
+	}
+	list = ShrineListResponse{}
+	getJSON(t, mux, "/api/shrines?pref=kyoto", &list)
+	if list.Total != 0 || list.Prefecture == nil || list.Prefecture.Label != "京都府" {
+		t.Errorf("神社のない都道府県も、エリアがあれば選べる: total=%d prefecture=%+v", list.Total, list.Prefecture)
+	}
+	list = ShrineListResponse{}
+	getJSON(t, mux, "/api/shrines?pref=osaka", &list)
+	if list.Total != 2 || list.Prefecture != nil {
+		t.Errorf("エリアのない都道府県は無視: total=%d prefecture=%+v", list.Total, list.Prefecture)
+	}
+	list = ShrineListResponse{}
+	getJSON(t, mux, "/api/shrines?pref=tokyo&city=minato", &list)
+	if list.Total != 1 || list.Prefecture == nil || list.Prefecture.Path != "/tokyo" {
+		t.Errorf("市区町村のページでも、その都道府県を返す（パンくず用）: total=%d prefecture=%+v", list.Total, list.Prefecture)
 	}
 
 	var d ShrineDetail
@@ -327,6 +361,9 @@ func TestAPIFromDB(t *testing.T) {
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/sitemap.xml", nil))
 	body := rec.Body.String()
+	if !strings.Contains(body, "/tokyo<") || strings.Contains(body, "/kyoto<") {
+		t.Errorf("sitemap の都道府県のページ（神社が公開中のものだけ）: %s", body)
+	}
 	if !strings.Contains(body, "/worries/career<") || !strings.Contains(body, "/tokyo/minato<") || strings.Contains(body, "/tokyo/taito<") {
 		t.Errorf("sitemap の一覧ページ（神社が公開中のものだけ）: %s", body)
 	}
@@ -515,7 +552,7 @@ func TestIsMissingTable(t *testing.T) {
 
 func TestCatalogStoreRefresh(t *testing.T) {
 	db := openTestDB(t)
-	orig := catalog{worries, worryDays, areas, areaGroups, areaPrefs, shrines, featureDefs, logDefs, deityProfiles}
+	orig := catalog{worries, worryDays, areas, areaPrefs, shrines, featureDefs, logDefs, deityProfiles}
 	t.Cleanup(func() { orig.apply() })
 
 	h := withCatalog(db, newMux(""))

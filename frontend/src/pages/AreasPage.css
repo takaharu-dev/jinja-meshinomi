@@ -17,6 +17,20 @@
   font-size: 18px;
   font-weight: 900;
 }
+.agroup h2 a {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.agroup h2 a span {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sub);
+}
+.agroup h2 a:hover span {
+  color: var(--shu);
+}
 .agrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));

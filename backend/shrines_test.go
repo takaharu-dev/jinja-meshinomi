@@ -68,6 +68,20 @@ func TestShrinesFilter(t *testing.T) {
 	}
 }
 
+func TestShrinesByPrefecture(t *testing.T) {
+	all := list(t, "")
+	got := list(t, "pref=tokyo")
+	if got.Total != all.Total || got.Prefecture == nil || got.Prefecture.Label != "東京都" || got.Prefecture.Path != "/tokyo" {
+		t.Errorf("仮のデータはすべて東京都: total=%d/%d prefecture=%+v", got.Total, all.Total, got.Prefecture)
+	}
+	if all.Prefecture != nil {
+		t.Errorf("絞っていなければ都道府県なし: %+v", all.Prefecture)
+	}
+	if got := list(t, "pref=nowhere"); got.Prefecture != nil || got.Total != all.Total {
+		t.Errorf("知らない都道府県は無視: %+v", got.Prefecture)
+	}
+}
+
 func TestShrinesCounts(t *testing.T) {
 	got := list(t, "worry=career")
 
@@ -78,11 +92,22 @@ func TestShrinesCounts(t *testing.T) {
 	if love := option(t, got.Filters.Worry, "love"); love.Selected || love.Count != 2 {
 		t.Errorf("love: %+v", love)
 	}
+	// 都道府県を選んでいなければ、エリアは出さず都道府県だけ出す（#82）
+	if len(got.Filters.Area) != 0 {
+		t.Errorf("都道府県が決まっていなければエリアは出さない: %+v", got.Filters.Area)
+	}
+	if tokyo := option(t, got.Filters.Prefecture, "tokyo"); tokyo.Selected || tokyo.Count != got.Total || tokyo.Path != "/tokyo" {
+		t.Errorf("tokyo: %+v", tokyo)
+	}
+	got = list(t, "worry=career&pref=tokyo")
 	if minato := option(t, got.Filters.Area, "minato"); minato.Count != 2 {
 		t.Errorf("minato: %+v", minato)
 	}
 	if suginami := option(t, got.Filters.Area, "suginami"); suginami.Count != 0 {
 		t.Errorf("suginami: %+v（仕事・出世の杉並区はないので0）", suginami)
+	}
+	if len(got.Filters.Prefecture) != 1 || !got.Filters.Prefecture[0].Selected || got.Filters.Prefecture[0].Count != got.Total {
+		t.Errorf("都道府県で絞っていれば、その都道府県だけ（押すと解除）: %+v", got.Filters.Prefecture)
 	}
 	// 神社が1件もない選択肢は出さない
 	for _, o := range got.Filters.Worry {
@@ -92,6 +117,16 @@ func TestShrinesCounts(t *testing.T) {
 	}
 	if len(got.Filters.Kodawari) != len(kodawaris) {
 		t.Errorf("kodawari = %d", len(got.Filters.Kodawari))
+	}
+}
+
+func TestShrinesAreaChipsFollowArea(t *testing.T) {
+	got := list(t, "area=minato")
+	if m := option(t, got.Filters.Area, "minato"); !m.Selected {
+		t.Errorf("minato: %+v", m)
+	}
+	if len(got.Filters.Prefecture) != 1 || got.Filters.Prefecture[0].Slug != "tokyo" || !got.Filters.Prefecture[0].Selected {
+		t.Errorf("エリアを選んだら、その都道府県だけ: %+v", got.Filters.Prefecture)
 	}
 }
 
