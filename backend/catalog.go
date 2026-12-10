@@ -150,13 +150,18 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 	}
 	c.areaPrefs = buildAreaPrefs(areaRefs)
 
-	// 神社（新着順）
-	shrineRows, err := db.QueryContext(ctx, `
+	// 神社（新着順）。公式サイトの列（official_url）は後から足したので、まだない DB では公式サイトなしで読む
+	const shrineQuery = `
 		SELECT s.id, s.slug, s.name, s.kana, a.slug, s.catch, s.benefit, s.address,
-		       COALESCE(s.highlight, ''), s.after_visit, s.popularity, s.has_goshuin
+		       COALESCE(s.highlight, ''), s.after_visit, s.popularity, s.has_goshuin, %s
 		FROM shrines s JOIN areas a ON a.id = s.area_id
 		WHERE s.is_published
-		ORDER BY s.created_at DESC, s.id DESC`)
+		ORDER BY s.created_at DESC, s.id DESC`
+	shrineRows, err := db.QueryContext(ctx, fmt.Sprintf(shrineQuery, "COALESCE(s.official_url, '')"))
+	if isUnknownColumn(err) {
+		log.Printf("catalog: shrines の公式サイトの列がまだないので、公式サイトなしで読む: %v", err)
+		shrineRows, err = db.QueryContext(ctx, fmt.Sprintf(shrineQuery, "''"))
+	}
 	if err != nil {
 		return nil, fmt.Errorf("shrines: %w", err)
 	}
@@ -166,7 +171,7 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 		var s Shrine
 		var goshuin bool
 		if err := shrineRows.Scan(&id, &s.ID, &s.Name, &s.Kana, &s.Area, &s.Catch, &s.Benefit, &s.Address,
-			&s.Highlight, &s.AfterVisit, &s.Popularity, &goshuin); err != nil {
+			&s.Highlight, &s.AfterVisit, &s.Popularity, &goshuin, &s.OfficialURL); err != nil {
 			return err
 		}
 		s.WalkMin = -1

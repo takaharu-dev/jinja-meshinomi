@@ -115,6 +115,37 @@ describe("render", () => {
     });
   });
 
+  it("公式サイトがあれば、神社の情報にリンクを出し、構造化データの sameAs に入れる（#78）", async () => {
+    const detail = {
+      id: "atago", path: "/tokyo/minato/atago", prefecture: { slug: "tokyo", label: "東京都" }, name: "愛宕神社", kana: "",
+      worry: { slug: "career", label: "仕事・出世" }, area: { slug: "minato", label: "港区" },
+      groups: [], deities: [], tags: [], catch: "", stations: "", address: "", officialUrl: "https://www.atago-jinja.com/",
+      mainPhoto: "", thumbs: [], images: [], days: [], info: [], shops: [], sake: [], related: [], instagramUrl: "",
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(detail), { status: 200 })));
+
+    const page = await render("/tokyo/minato/atago", ORIGIN);
+    // ご利益などが空でも、公式サイトがあれば「神社の情報」を出す
+    expect(page.html).toContain("神社の情報");
+    expect(page.html).toContain('<a href="https://www.atago-jinja.com/" target="_blank" rel="noopener">atago-jinja.com</a>');
+    const ld = [...page.head.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    expect(ld[0].sameAs).toEqual(["https://www.atago-jinja.com/"]);
+  });
+
+  it("公式サイトがない神社には、リンクも sameAs も出さない", async () => {
+    const detail = {
+      id: "hie", path: "/tokyo/chiyoda/hie", prefecture: { slug: "tokyo", label: "東京都" }, name: "日枝神社", kana: "",
+      worry: { slug: "career", label: "仕事・出世" }, area: { slug: "chiyoda", label: "千代田区" },
+      groups: [], deities: [], tags: [], catch: "", stations: "", address: "",
+      mainPhoto: "", thumbs: [], images: [], days: [], info: [{ label: "ご利益", value: "仕事運" }], shops: [], sake: [], related: [], instagramUrl: "",
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(detail), { status: 200 })));
+
+    const page = await render("/tokyo/chiyoda/hie", ORIGIN);
+    expect(page.html).not.toContain("公式サイト</th>");
+    expect(page.head).not.toContain("sameAs");
+  });
+
   it("神社の詳細に、くくりのタグとご祭神が入る", async () => {
     const detail = {
       id: "hie", path: "/tokyo/chiyoda/hie", prefecture: { slug: "tokyo", label: "東京都" }, name: "日枝神社", kana: "ひえじんじゃ",

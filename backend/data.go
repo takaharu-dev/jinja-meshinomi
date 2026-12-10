@@ -69,14 +69,16 @@ type Shrine struct {
 	// 詳細ページ用
 	Kana      string
 	Address   string
-	Highlight string      // 見どころ（未入力なら詳細ページに出さない）
-	MainPhoto string      // メイン写真の説明（仮置き）
-	Shops     []Shop      // 参拝後のお店（未入力なら仮置きのお店を出す）
-	Photos    []Photo     // 写真（DB から読んだときだけ。先頭がメイン写真）
-	Sake      *ShrineSake // 地酒の情報（DB から読んだときだけ。nil なら仮の文章を出す）
-	Deities   []Deity     // 祀られている神様（先頭が主祭神）。未入力なら詳細ページに出さない
-	Groups    []Option    // くくり（東京十社・神宮・大社 など）。未入力なら詳細ページに出さない
-	Location  *Location   // 緯度・経度（DB から読んだときだけ）。nil なら詳細ページに地図を埋め込まない
+	Highlight string // 見どころ（未入力なら詳細ページに出さない）
+	// 公式サイトの URL（未入力なら詳細ページに出さない）。#78
+	OfficialURL string
+	MainPhoto   string      // メイン写真の説明（仮置き）
+	Shops       []Shop      // 参拝後のお店（未入力なら仮置きのお店を出す）
+	Photos      []Photo     // 写真（DB から読んだときだけ。先頭がメイン写真）
+	Sake        *ShrineSake // 地酒の情報（DB から読んだときだけ。nil なら仮の文章を出す）
+	Deities     []Deity     // 祀られている神様（先頭が主祭神）。未入力なら詳細ページに出さない
+	Groups      []Option    // くくり（東京十社・神宮・大社 など）。未入力なら詳細ページに出さない
+	Location    *Location   // 緯度・経度（DB から読んだときだけ）。nil なら詳細ページに地図を埋め込まない
 
 	Unlisted bool // true にすると sitemap.xml に載せない（未完成のページ用）
 }

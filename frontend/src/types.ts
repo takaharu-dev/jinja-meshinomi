@@ -111,6 +111,8 @@ export type ShrineDetail = {
   catch: string;
   stations: string;
   address: string;
+  /** 公式サイトの URL。分からない神社はない（#78） */
+  officialUrl?: string;
   /** 緯度・経度。あれば詳細ページに地図を埋め込む。なければ「Googleマップで開く」の枠 */
   location?: Location;
   mainPhoto: string;

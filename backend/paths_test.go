@@ -165,3 +165,19 @@ func TestPhotoSrcset(t *testing.T) {
 		}
 	}
 }
+
+func TestSafeHTTPURL(t *testing.T) {
+	cases := map[string]string{
+		"https://www.atago-jinja.com/": "https://www.atago-jinja.com/",
+		" http://example.jp/a?b=1 ":    "http://example.jp/a?b=1",
+		"javascript:alert(1)":          "",
+		"ftp://example.jp/":            "",
+		"www.atago-jinja.com":          "",
+		"":                             "",
+	}
+	for in, want := range cases {
+		if got := safeHTTPURL(in); got != want {
+			t.Errorf("safeHTTPURL(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
