@@ -56,7 +56,10 @@ const areaPathIn = (d: ShrineListResponse) => (slug: string) => d.filters.area.f
 export const shrineListLoader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
   const d = await load(fetchShrines(url.searchParams.toString(), request.signal));
-  const to = shrineListHref(url.searchParams, areaPathIn(d));
+  const params = new URLSearchParams(url.searchParams);
+  // 知らない都道府県（backend が無視したもの）は、都道府県のページへ移さない（#82）
+  if (params.has("pref") && d.prefecture?.slug !== params.get("pref")) params.delete("pref");
+  const to = shrineListHref(params, areaPathIn(d));
   if (!to.startsWith("/shrines")) throw redirect(to, 301);
   return d;
 };
@@ -83,6 +86,17 @@ export const areaListLoader = async ({ request, params }: LoaderFunctionArgs) =>
   if (!d.filters.area.some((o) => o.selected && o.path && decodeURI(o.path) === decodeURI(path))) {
     throw data("Not Found", { status: 404 });
   }
+  return d;
+};
+
+/** 都道府県別の一覧：/{都道府県}（#82） */
+export const prefListLoader = async ({ request, params }: LoaderFunctionArgs) => {
+  const q = new URLSearchParams(new URL(request.url).searchParams);
+  ["area", "pref", "city"].forEach((k) => q.delete(k));
+  q.set("pref", params.pref ?? "");
+  const d = await load(fetchShrines(q.toString(), request.signal));
+  // 知らない都道府県（backend は無視するので返ってこない）は 404
+  if (d.prefecture?.slug !== params.pref || d.filters.area.some((o) => o.selected)) throw data("Not Found", { status: 404 });
   return d;
 };
 
@@ -181,6 +195,7 @@ export const routes: RouteObject[] = [
           { path: "shrines", element: <ShrineListPage />, loader: shrineListLoader, hydrateFallbackElement: loading },
           { path: "shrines/:id", element: <ShrineDetailPage />, loader: legacyShrineLoader, hydrateFallbackElement: loading },
           { path: "worries/:slug", element: <ShrineListPage />, loader: worryListLoader, hydrateFallbackElement: loading },
+          { path: ":pref", element: <ShrineListPage />, loader: prefListLoader, hydrateFallbackElement: loading },
           { path: ":pref/:city", element: <ShrineListPage />, loader: areaListLoader, hydrateFallbackElement: loading },
           { path: ":pref/:city/:id", element: <ShrineDetailPage />, loader: shrineDetailLoader, hydrateFallbackElement: loading },
           { path: "areas", element: <AreasPage />, loader: areasLoader, hydrateFallbackElement: loading },

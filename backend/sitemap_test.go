@@ -47,6 +47,7 @@ func TestSitemap(t *testing.T) {
 		"https://jinja-meshinomi.com/tokyo/minato/atago",
 		"https://jinja-meshinomi.com/worries/career",
 		"https://jinja-meshinomi.com/tokyo/minato",
+		"https://jinja-meshinomi.com/tokyo",
 		"https://jinja-meshinomi.com/features/career",
 		"https://jinja-meshinomi.com/logs/2026-10-24-hie",
 	}
@@ -56,7 +57,12 @@ func TestSitemap(t *testing.T) {
 		}
 	}
 	// 今は全件載せる
-	lists := 0 // 悩み別・エリア別の一覧ページ（神社があるものだけ）
+	lists := 0 // 悩み別・都道府県別・エリア別の一覧ページ（神社があるものだけ）
+	for _, p := range prefectures() {
+		if (listQuery{pref: p.Slug}).count() > 0 {
+			lists++
+		}
+	}
 	for _, w := range worries {
 		if (listQuery{worry: w.Slug}).count() > 0 {
 			lists++

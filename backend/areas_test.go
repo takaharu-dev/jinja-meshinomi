@@ -23,7 +23,8 @@ func TestAreas(t *testing.T) {
 			total += a.Count
 		}
 	}
-	if len(got) != 4 || counts["minato"] != 3 || counts["chiyoda"] != 2 || counts["shibuya"] != 0 {
+	// 仮のデータはすべて東京都なので、都道府県は1つ（#82）
+	if len(got) != 1 || got[0].Name != "東京都" || got[0].Path != "/tokyo" || got[0].Count != len(shrines) || counts["minato"] != 3 || counts["chiyoda"] != 2 || counts["shibuya"] != 0 {
 		t.Errorf("groups=%d counts=%v", len(got), counts)
 	}
 	if total != len(shrines) {

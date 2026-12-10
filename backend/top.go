@@ -22,8 +22,11 @@ type Feature struct {
 	Summary string `json:"summary"`
 }
 
+// AreaGroup は TOP の「エリアから探す」の都道府県1つ分（神社のある市区町村だけ）
 type AreaGroup struct {
 	Name  string   `json:"name"`
+	Path  string   `json:"path"`  // 都道府県の一覧ページの URL（例：/kyoto）
+	Count int      `json:"count"` // その都道府県の神社の数
 	Areas []Option `json:"areas"`
 }
 
@@ -35,16 +38,6 @@ type TopResponse struct {
 	AreaGroups    []AreaGroup  `json:"areaGroups"`
 	RecentLogs    []VisitLog   `json:"recentLogs"`
 	InstagramUser string       `json:"instagramUser"`
-}
-
-func areaOptions(slugs ...string) []Option {
-	out := make([]Option, 0, len(slugs))
-	for _, s := range slugs {
-		if o, ok := findOption(areas, s); ok {
-			out = append(out, o)
-		}
-	}
-	return out
 }
 
 // popularShrines は人気順の上位 n 件を返す
@@ -59,19 +52,6 @@ func popularShrines(n int) []ShrineCard {
 		})
 	}
 	return out
-}
-
-// areaGroupDef はエリアのまとまり（TOP とエリアから探すページで使う）
-type areaGroupDef struct {
-	Name  string
-	Areas []string // areas の slug
-}
-
-var areaGroups = []areaGroupDef{
-	{Name: "都心", Areas: []string{"chiyoda", "chuo", "minato"}},
-	{Name: "副都心", Areas: []string{"shinjuku", "shibuya", "toshima"}},
-	{Name: "下町", Areas: []string{"taito", "sumida", "koto"}},
-	{Name: "西エリア", Areas: []string{"suginami", "setagaya", "musashino"}},
 }
 
 const instagramUser = "jinja_meshinomi"
@@ -90,10 +70,19 @@ func buildTopData() TopResponse {
 		t.MainFeature = featureDefs[0].summary()
 		t.SubFeatures = featureSummaries(featureDefs[1:])
 	}
-	for _, g := range areaGroups {
-		if as := areaOptions(g.Areas...); len(as) > 0 {
-			t.AreaGroups = append(t.AreaGroups, AreaGroup{Name: g.Name, Areas: as})
+	// 都道府県ごと（神社のある都道府県・市区町村だけ）
+	for _, p := range prefectures() {
+		n := listQuery{pref: p.Slug}.count()
+		if n == 0 {
+			continue
 		}
+		as := []Option{}
+		for _, a := range areas {
+			if prefOf(a.Slug).Pref == p.Slug && (listQuery{area: a.Slug}).count() > 0 {
+				as = append(as, a)
+			}
+		}
+		t.AreaGroups = append(t.AreaGroups, AreaGroup{Name: p.Label, Path: p.Path, Count: n, Areas: as})
 	}
 	return t
 }

@@ -11,6 +11,7 @@ import (
 //
 //	worry=<slug>  悩み（1つ）
 //	area=<slug>   エリア（1つ）
+//	pref=<slug>   都道府県（city がなければ都道府県で絞る。/{都道府県} の一覧ページ）
 //	k=<slug>      こだわり（複数可・すべて満たすもの）
 //	q=<text>      キーワード（空白区切り・すべて含むもの）
 //	sort=new|popular|near
@@ -42,18 +43,23 @@ type FilterOption struct {
 }
 
 type Filters struct {
-	Worry    []FilterOption `json:"worry"`
+	Worry []FilterOption `json:"worry"`
+	// 都道府県。都道府県・エリアで絞っていなければ神社のある都道府県すべて、絞っていればその都道府県だけ（#82）
+	Prefecture []FilterOption `json:"prefecture"`
+	// エリア（市区町村）。都道府県・エリアで絞っているときだけ、その都道府県の市区町村を出す（全国分は多すぎるため）
 	Area     []FilterOption `json:"area"`
 	Kodawari []FilterOption `json:"kodawari"`
 }
 
 type ShrineListResponse struct {
-	Total   int          `json:"total"`
-	Items   []ShrineItem `json:"items"`
-	Filters Filters      `json:"filters"`
-	Q       string       `json:"q"`
-	Station string       `json:"station"`
-	Sort    string       `json:"sort"`
+	Total int `json:"total"`
+	// 都道府県（pref で絞ったとき・エリアを選んだときのその都道府県）。path は都道府県の一覧ページの URL
+	Prefecture *Option      `json:"prefecture,omitempty"`
+	Items      []ShrineItem `json:"items"`
+	Filters    Filters      `json:"filters"`
+	Q          string       `json:"q"`
+	Station    string       `json:"station"`
+	Sort       string       `json:"sort"`
 }
 
 const (
@@ -65,6 +71,7 @@ const (
 type listQuery struct {
 	worry    string
 	area     string
+	pref     string // 都道府県の slug。area がなければ都道府県で絞る
 	station  string
 	kodawari []string
 	terms    []string
@@ -88,6 +95,11 @@ func parseListQuery(v url.Values) listQuery {
 	// エリアの一覧ページ（/{都道府県}/{市区町村}）からは pref・city で指定する。#68
 	if slug, ok := findAreaByPath(v.Get("pref"), v.Get("city")); ok {
 		q.area = slug
+	} else if v.Get("city") == "" && q.area == "" {
+		// 都道府県の一覧ページ（/{都道府県}）からは pref だけで指定する
+		if _, ok := findPrefecture(v.Get("pref")); ok {
+			q.pref = v.Get("pref")
+		}
 	}
 	if st := v.Get("station"); st != "" && slices.ContainsFunc(shrines, func(s Shrine) bool { return slices.Contains(s.StationList(), st) }) {
 		q.station = st
@@ -123,6 +135,9 @@ func (q listQuery) match(s Shrine) bool {
 		return false
 	}
 	if q.area != "" && s.Area != q.area {
+		return false
+	}
+	if q.pref != "" && prefOf(s.Area).Pref != q.pref {
 		return false
 	}
 	if q.station != "" && !slices.Contains(s.StationList(), q.station) {
@@ -218,7 +233,27 @@ func buildShrineList(q listQuery) ShrineListResponse {
 			return slices.ContainsFunc(shrines, func(s Shrine) bool { return s.Worry == slug })
 		},
 		func(slug string) listQuery { n := q; n.worry = slug; return n })
-	f.Area = singleOptions(areas, q.area,
+	// 都道府県・エリアのチップ。全国の市区町村を一度に並べると多すぎるので、
+	// 都道府県が決まっていなければ都道府県だけ、決まっていればその都道府県と市区町村を出す（#82）
+	ctxPref := q.pref
+	if q.area != "" {
+		ctxPref = prefOf(q.area).Pref
+	}
+	areaOpts := []Option{}
+	if ctxPref == "" {
+		f.Prefecture = singleOptions(prefectures(), "",
+			func(slug string) bool {
+				return slices.ContainsFunc(shrines, func(s Shrine) bool { return prefOf(s.Area).Pref == slug })
+			},
+			func(slug string) listQuery { n := q; n.pref = slug; return n })
+	} else {
+		p, _ := findPrefecture(ctxPref)
+		cleared := q
+		cleared.pref, cleared.area = "", ""
+		f.Prefecture = []FilterOption{{Slug: p.Slug, Label: p.Label, Path: p.Path, Count: cleared.count(), Selected: true}}
+		areaOpts = slices.DeleteFunc(slices.Clone(areas), func(a Option) bool { return prefOf(a.Slug).Pref != ctxPref })
+	}
+	f.Area = singleOptions(areaOpts, q.area,
 		func(slug string) bool {
 			return slices.ContainsFunc(shrines, func(s Shrine) bool { return s.Area == slug })
 		},
@@ -234,13 +269,24 @@ func buildShrineList(q listQuery) ShrineListResponse {
 		f.Kodawari = append(f.Kodawari, FilterOption{Slug: o.Slug, Label: o.Label, Count: n.count(), Selected: on})
 	}
 
+	var pref *Option
+	switch {
+	case q.area != "":
+		p := prefOf(q.area)
+		pref = &Option{Slug: p.Pref, Label: p.PrefLabel, Path: prefPath(p.Pref)}
+	case q.pref != "":
+		o, _ := findPrefecture(q.pref)
+		pref = &o
+	}
+
 	return ShrineListResponse{
-		Total:   len(items),
-		Items:   items,
-		Filters: f,
-		Q:       strings.Join(q.terms, " "),
-		Station: q.station,
-		Sort:    q.sort,
+		Prefecture: pref,
+		Total:      len(items),
+		Items:      items,
+		Filters:    f,
+		Q:          strings.Join(q.terms, " "),
+		Station:    q.station,
+		Sort:       q.sort,
 	}
 }
 

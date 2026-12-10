@@ -22,9 +22,15 @@ describe("vercel.json の SPA rewrite（#66）", () => {
   });
 
   it("パラメータ付きのルートは、ビルド後に増えたページのために spa.html に回す（旧 URL は backend の 301）", () => {
-    const dynamic = routePaths(routes).filter((p) => p.includes(":") && p !== "/shrines/:id");
+    // /:pref（都道府県の一覧。#82）は回さない。1段の URL をすべて spa.html に回すと、打ち間違いの URL まで
+    // ソフト404になるため。都道府県のページは sitemap に載るので書き出され、増えたページも毎日の作り直しで書き出される
+    const dynamic = routePaths(routes).filter((p) => p.includes(":") && p !== "/shrines/:id" && p !== "/:pref");
     expect(dynamic.length).toBeGreaterThan(0);
     for (const p of dynamic) expect(spaSources).toContain(p);
+  });
+
+  it("都道府県の一覧（/:pref）は spa.html に回さない（#82）", () => {
+    expect(spaSources).not.toContain("/:pref");
   });
 
   it("神社の旧 URL（/shrines/:id）は backend の 301 に回す（#67）", () => {

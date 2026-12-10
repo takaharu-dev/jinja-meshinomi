@@ -18,8 +18,8 @@ const SORTS: { key: SortKey; label: string }[] = [
 const FILTER_NAV = { listFilter: true };
 
 /**
- * 神社の一覧。/shrines（クエリで絞り込み）・/worries/{悩み}・/{都道府県}/{市区町村} で使う（#68）。
- * 悩みだけ・エリアだけで絞ったときは、悩み別・エリア別の一覧ページの URL にする
+ * 神社の一覧。/shrines（クエリで絞り込み）・/worries/{悩み}・/{都道府県}・/{都道府県}/{市区町村} で使う（#68・#82）。
+ * 悩みだけ・都道府県だけ・エリアだけで絞ったときは、悩み別・都道府県別・エリア別の一覧ページの URL にする
  */
 export default function ShrineListPage() {
   const location = useLocation();
@@ -31,23 +31,32 @@ export default function ShrineListPage() {
 
   const worry = data.filters.worry.find((o) => o.selected);
   const area = data.filters.area.find((o) => o.selected);
+  // 都道府県で絞っているか（エリアを選んだときの都道府県は、パンくずに使うだけ）
+  const pref = !area && data.prefecture ? data.prefecture : undefined;
+  const place = area?.label ?? pref?.label;
   const heading = worry
-    ? `${worry.label}で行きたい神社と参拝後のお店`
-    : area && !data.station && !data.q
-      ? `${area.label}の神社と参拝後のお店`
+    ? `${pref ? `${pref.label}で` : ""}${worry.label}で行きたい神社と参拝後のお店`
+    : place && !data.station && !data.q
+      ? `${place}の神社と参拝後のお店`
       : data.station
         ? `${data.station}から行ける神社と参拝後のお店`
         : data.q
           ? `「${data.q}」の神社と参拝後のお店`
           : "神社と参拝後のお店";
 
-  // 悩み別・エリア別の一覧ページか（パンくずと構造化データを出し分ける）
+  // 悩み別・都道府県別・エリア別の一覧ページか（パンくずと構造化データを出し分ける）
   const worryPage = worry && location.pathname.startsWith("/worries/") ? worry : undefined;
-  const areaPage = area && !location.pathname.startsWith("/shrines") && !worryPage ? area : undefined;
+  const listPage = !location.pathname.startsWith("/shrines") && !worryPage;
+  const areaPage = area && listPage ? area : undefined;
+  const prefPage = pref && listPage ? pref : undefined;
+  // エリアのページでは、エリアの上に都道府県を挟む（エリアから探す ＞ 京都府 ＞ 上京区）
+  const prefCrumb = areaPage && data.prefecture?.path ? data.prefecture : prefPage;
   const crumbs = [
     { name: "神社めし呑み", path: "/" },
     ...(worryPage ? [{ name: "悩みから探す", path: "/shrines" }, { name: worryPage.label, path: worryHref(worryPage.slug) }] : []),
-    ...(areaPage ? [{ name: "エリアから探す", path: "/areas" }, { name: areaPage.label, path: areaPage.path ?? location.pathname }] : []),
+    ...(areaPage || prefPage ? [{ name: "エリアから探す", path: "/areas" }] : []),
+    ...(prefCrumb ? [{ name: prefCrumb.label, path: prefCrumb.path ?? location.pathname }] : []),
+    ...(areaPage ? [{ name: areaPage.label, path: areaPage.path ?? location.pathname }] : []),
   ];
   usePageMeta({
     title: heading,
@@ -61,6 +70,8 @@ export default function ShrineListPage() {
     ["worry", "area", "pref", "city"].forEach((k) => p.delete(k));
     if (worry) p.set("worry", worry.slug);
     if (area) p.set("area", area.slug);
+    // エリアのページでも都道府県を持たせる（エリアを外したら /{都道府県} に戻るように。エリアがあれば URL には出ない）
+    if (data.prefecture) p.set("pref", data.prefecture.slug);
     return p;
   };
   const areaPathOf = (slug: string) => data.filters.area.find((o) => o.slug === slug)?.path;
@@ -73,6 +84,14 @@ export default function ShrineListPage() {
   };
   const toggleSingle = (key: "worry" | "area") => (slug: string) =>
     update((p) => (p.get(key) === slug ? p.delete(key) : p.set(key, slug)));
+  // 都道府県：選ぶと /{都道府県} へ。選んでいる都道府県（エリアのページならその都道府県）を押すと、都道府県もエリアも外す
+  const togglePref = (slug: string) =>
+    update((p) => {
+      const on = data.filters.prefecture?.some((o) => o.slug === slug && o.selected);
+      p.delete("area");
+      if (on) p.delete("pref");
+      else p.set("pref", slug);
+    });
   const toggleKodawari = (slug: string) =>
     update((p) => {
       const ks = p.getAll("k");
@@ -82,14 +101,14 @@ export default function ShrineListPage() {
   const setSort = (key: SortKey) => update((p) => (key === "new" ? p.delete("sort") : p.set("sort", key)));
   const clearAll = () =>
     update((p) => {
-      ["worry", "area", "station", "k", "q"].forEach((k) => p.delete(k));
+      ["worry", "area", "pref", "station", "k", "q"].forEach((k) => p.delete(k));
     });
 
   const f = data.filters;
   const selected = [
     ...(data.q ? [`「${data.q}」`] : []),
     ...(data.station ? [data.station] : []),
-    ...[...f.worry, ...f.area, ...f.kodawari].filter((o) => o.selected).map((o) => o.label),
+    ...[...f.worry, ...(f.prefecture ?? []), ...f.area, ...f.kodawari].filter((o) => o.selected).map((o) => o.label),
   ];
 
   return (
@@ -103,7 +122,17 @@ export default function ShrineListPage() {
             </>
           ) : areaPage ? (
             <>
-              <Link to="/areas">エリアから探す</Link> ＞ {areaPage.label}
+              <Link to="/areas">エリアから探す</Link> ＞{" "}
+              {prefCrumb && (
+                <>
+                  <Link to={prefCrumb.path ?? "/areas"}>{prefCrumb.label}</Link> ＞{" "}
+                </>
+              )}
+              {areaPage.label}
+            </>
+          ) : prefPage ? (
+            <>
+              <Link to="/areas">エリアから探す</Link> ＞ {prefPage.label}
             </>
           ) : data.station ? (
             <>
@@ -121,6 +150,7 @@ export default function ShrineListPage() {
 
       <div className="qf">
         <FilterRow label="悩み" options={f.worry} onToggle={toggleSingle("worry")} />
+        <FilterRow label="都道府県" options={f.prefecture ?? []} onToggle={togglePref} />
         <FilterRow label="エリア" options={f.area} onToggle={toggleSingle("area")} />
         <FilterRow label="こだわり" options={f.kodawari} onToggle={toggleKodawari} />
         <div className="qnow">

@@ -27,9 +27,9 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 | メソッド | パス | 内容 |
 | --- | --- | --- |
 | GET | `/api/health` | 死活確認。`db` は DB の状態（`off`：設定なし / `ok` / `error`） |
-| GET | `/api/top` | TOPページ用データ（悩み・人気の神社・特集・エリア・参拝記録） |
-| GET | `/api/shrines` | 神社一覧。`worry` / `area` / `k`（複数可）/ `q` / `station` / `sort=new\|popular\|near` / `id`（複数可）で絞り込み・並び替え。各チップを押したときの件数も返す |
-| GET | `/api/areas` | エリアのグループと、エリアごとの神社の件数 |
+| GET | `/api/top` | TOPページ用データ（悩み・人気の神社・特集・都道府県ごとのエリア・参拝記録） |
+| GET | `/api/shrines` | 神社一覧。`worry` / `area` / `pref`（都道府県。`city` も付ければ市区町村）/ `k`（複数可）/ `q` / `station` / `sort=new\|popular\|near` / `id`（複数可）で絞り込み・並び替え。各チップを押したときの件数も返す |
+| GET | `/api/areas` | 都道府県ごとのエリア（市区町村）と、都道府県・エリアごとの神社の件数 |
 | GET | `/api/stations` | 最寄り駅（エリアごと）と、駅ごとの神社の件数 |
 | GET | `/api/deities` | 祭神の一覧（祀っている公開中の神社の多い順、件数つき）。slug のない祭神は出さない |
 | GET | `/api/deities/{slug}` | 祭神ページ（紹介・別名・神話・ご利益・神様の画像・祀っている神社の写真・神社の一覧・一緒に祀られていることが多い祭神）。なければ 404 |

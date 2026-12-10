@@ -21,7 +21,16 @@ export default function AreasPage() {
 
       {groups.map((g) => (
         <section key={g.name} className="agroup" aria-labelledby={`ag-${g.name}`}>
-          <h2 id={`ag-${g.name}`}>{g.name}</h2>
+          <h2 id={`ag-${g.name}`}>
+            {g.path && (g.count ?? 0) > 0 ? (
+              <Link to={g.path}>
+                {g.name}
+                <span>{g.count}件の神社 ›</span>
+              </Link>
+            ) : (
+              g.name
+            )}
+          </h2>
           <ul className="agrid">
             {g.areas.map((a) => (
               <li key={a.slug}>
