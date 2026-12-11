@@ -162,6 +162,32 @@ describe("render", () => {
     expect(ld[0].sameAs).toEqual(["https://www.atago-jinja.com/"]);
   });
 
+  it("リールがあれば「リール」の枠に埋め込み、ボタンはそのリールを開く。なければアカウントの案内（#90）", async () => {
+    const base = {
+      id: "atago", path: "/tokyo/minato/atago", prefecture: { slug: "tokyo", label: "東京都" }, name: "愛宕神社", kana: "",
+      worry: { slug: "career", label: "仕事・出世" }, area: { slug: "minato", label: "港区" },
+      groups: [], deities: [], tags: [], catch: "", stations: "", address: "",
+      mainPhoto: "", thumbs: [], images: [], days: [], info: [], shops: [], sake: [], related: [],
+    };
+    const reel = {
+      ...base,
+      instagramUrl: "https://www.instagram.com/reel/DAbc123/",
+      instagramEmbedUrl: "https://www.instagram.com/reel/DAbc123/embed/",
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(reel), { status: 200 })));
+    let page = await render("/tokyo/minato/atago", ORIGIN);
+    expect(page.html).toMatch(/<iframe[^>]*title="愛宕神社のリール"[^>]*src="https:\/\/www.instagram.com\/reel\/DAbc123\/embed\/"/);
+    // 「Instagramで見る」・サイドバーとスマホの「リールで雰囲気を見る」の3つがリールを開く（ヘッダー・フッターはアカウントのまま）
+    expect(page.html.split('href="https://www.instagram.com/reel/DAbc123/"').length - 1).toBe(3);
+
+    const account = { ...base, instagramUrl: "https://www.instagram.com/jinja_meshinomi/" };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(account), { status: 200 })));
+    page = await render("/tokyo/minato/atago", ORIGIN);
+    expect(page.html).not.toContain("のリール\"");
+    expect(page.html).not.toContain("instagram.com/reel/");
+    expect(page.html).toContain("参拝の雰囲気と帰りの一杯は、Instagramのリールで見られます。");
+  });
+
   it("公式サイトがない神社には、リンクも sameAs も出さない", async () => {
     const detail = {
       id: "hie", path: "/tokyo/chiyoda/hie", prefecture: { slug: "tokyo", label: "東京都" }, name: "日枝神社", kana: "",

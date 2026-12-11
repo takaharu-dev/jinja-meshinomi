@@ -150,17 +150,23 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 	}
 	c.areaPrefs = buildAreaPrefs(areaRefs)
 
-	// 神社（新着順）。公式サイトの列（official_url）は後から足したので、まだない DB では公式サイトなしで読む
+	// 神社（新着順）。公式サイトの列（official_url）と Instagram のリールの列（instagram_url）は後から足したので、
+	// まだない DB ではそれなしで読む
 	const shrineQuery = `
 		SELECT s.id, s.slug, s.name, s.kana, a.slug, s.catch, s.benefit, s.address,
-		       COALESCE(s.highlight, ''), s.after_visit, s.popularity, s.has_goshuin, %s
+		       COALESCE(s.highlight, ''), s.after_visit, s.popularity, s.has_goshuin, %s, %s
 		FROM shrines s JOIN areas a ON a.id = s.area_id
 		WHERE s.is_published
 		ORDER BY s.created_at DESC, s.id DESC`
-	shrineRows, err := db.QueryContext(ctx, fmt.Sprintf(shrineQuery, "COALESCE(s.official_url, '')"))
+	const officialCol, instagramCol = "COALESCE(s.official_url, '')", "COALESCE(s.instagram_url, '')"
+	shrineRows, err := db.QueryContext(ctx, fmt.Sprintf(shrineQuery, officialCol, instagramCol))
+	if isUnknownColumn(err) {
+		log.Printf("catalog: shrines の Instagram のリールの列がまだないので、リールなしで読む: %v", err)
+		shrineRows, err = db.QueryContext(ctx, fmt.Sprintf(shrineQuery, officialCol, "''"))
+	}
 	if isUnknownColumn(err) {
 		log.Printf("catalog: shrines の公式サイトの列がまだないので、公式サイトなしで読む: %v", err)
-		shrineRows, err = db.QueryContext(ctx, fmt.Sprintf(shrineQuery, "''"))
+		shrineRows, err = db.QueryContext(ctx, fmt.Sprintf(shrineQuery, "''", "''"))
 	}
 	if err != nil {
 		return nil, fmt.Errorf("shrines: %w", err)
@@ -171,7 +177,7 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 		var s Shrine
 		var goshuin bool
 		if err := shrineRows.Scan(&id, &s.ID, &s.Name, &s.Kana, &s.Area, &s.Catch, &s.Benefit, &s.Address,
-			&s.Highlight, &s.AfterVisit, &s.Popularity, &goshuin, &s.OfficialURL); err != nil {
+			&s.Highlight, &s.AfterVisit, &s.Popularity, &goshuin, &s.OfficialURL, &s.InstagramURL); err != nil {
 			return err
 		}
 		s.WalkMin = -1

@@ -270,10 +270,28 @@ function Detail({ d }: { d: ShrineDetail }) {
 
           <section id="d-reel" className="dreel">
             <h2 className="st">リール</h2>
-            <p>参拝の雰囲気と帰りの一杯は、Instagramのリールで見られます。</p>
-            <a className="btn" href={d.instagramUrl} target="_blank" rel="noopener noreferrer">
-              リールで雰囲気を見る
-            </a>
+            {d.instagramEmbedUrl ? (
+              <>
+                <p>{d.name}の参拝の雰囲気を、Instagramのリールで紹介しています。</p>
+                <iframe
+                  className="dreel__embed"
+                  title={`${d.name}のリール`}
+                  src={d.instagramEmbedUrl}
+                  loading="lazy"
+                  allow="encrypted-media"
+                />
+                <a className="btn btn--ghost" href={d.instagramUrl} target="_blank" rel="noopener noreferrer">
+                  Instagramで見る
+                </a>
+              </>
+            ) : (
+              <>
+                <p>参拝の雰囲気と帰りの一杯は、Instagramのリールで見られます。</p>
+                <a className="btn" href={d.instagramUrl} target="_blank" rel="noopener noreferrer">
+                  リールで雰囲気を見る
+                </a>
+              </>
+            )}
           </section>
         </div>
 

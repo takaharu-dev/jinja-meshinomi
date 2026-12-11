@@ -115,3 +115,38 @@ func TestShrineDetailNotFound(t *testing.T) {
 		t.Fatalf("status = %d, want 404", rec.Code)
 	}
 }
+
+// リールの URL を、開く URL と埋め込み用の URL にそろえる（#90）
+func TestInstagramReel(t *testing.T) {
+	for _, tc := range []struct{ in, page, embed string }{
+		{"https://www.instagram.com/reel/DAbc123_-x/", "https://www.instagram.com/reel/DAbc123_-x/", "https://www.instagram.com/reel/DAbc123_-x/embed/"},
+		{" https://www.instagram.com/reel/DAbc123/?igsh=MWx0dGJ6 ", "https://www.instagram.com/reel/DAbc123/", "https://www.instagram.com/reel/DAbc123/embed/"},
+		{"https://instagram.com/reels/DAbc123", "https://www.instagram.com/reel/DAbc123/", "https://www.instagram.com/reel/DAbc123/embed/"},
+		{"https://www.instagram.com/p/DAbc123/", "https://www.instagram.com/p/DAbc123/", "https://www.instagram.com/p/DAbc123/embed/"},
+		{"", "", ""},
+		{"https://www.instagram.com/jinja_meshinomi/", "", ""},
+		{"http://www.instagram.com/reel/DAbc123/", "", ""},
+		{"https://evil.example/reel/DAbc123/", "", ""},
+		{"https://www.instagram.com/reel/DAbc123/embed/", "", ""},
+		{"javascript:alert(1)", "", ""},
+	} {
+		page, embed := instagramReel(tc.in)
+		if page != tc.page || embed != tc.embed {
+			t.Errorf("instagramReel(%q) = %q, %q; want %q, %q", tc.in, page, embed, tc.page, tc.embed)
+		}
+	}
+}
+
+// リールがあればそのリールを開き、なければアカウントのページを開く（#90）
+func TestShrineDetailInstagram(t *testing.T) {
+	s := shrineByID("atago")
+	d := buildShrineDetail(s)
+	if d.InstagramURL != "https://www.instagram.com/jinja_meshinomi/" || d.InstagramEmbedURL != "" {
+		t.Errorf("リールがなければアカウントのページ: %q %q", d.InstagramURL, d.InstagramEmbedURL)
+	}
+	s.InstagramURL = "https://www.instagram.com/reel/DAbc123/?igsh=x"
+	d = buildShrineDetail(s)
+	if d.InstagramURL != "https://www.instagram.com/reel/DAbc123/" || d.InstagramEmbedURL != "https://www.instagram.com/reel/DAbc123/embed/" {
+		t.Errorf("リールがあればそのリール: %q %q", d.InstagramURL, d.InstagramEmbedURL)
+	}
+}
