@@ -72,7 +72,7 @@ type Shrine struct {
 	Highlight string // 見どころ（未入力なら詳細ページに出さない）
 	// 公式サイトの URL（未入力なら詳細ページに出さない）。#78
 	OfficialURL string
-	// その神社を紹介した Instagram のリールの URL（未入力ならアカウントのページに飛ばす）
+	// 神社の公式 Instagram アカウントの URL（未入力なら詳細ページに出さない）。#92
 	InstagramURL string
 	MainPhoto    string      // メイン写真の説明（仮置き）
 	Shops        []Shop      // 参拝後のお店（未入力なら仮置きのお店を出す）

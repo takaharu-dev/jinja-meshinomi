@@ -115,7 +115,7 @@ INSERT INTO areas (id, prefecture_id, code, slug, label, sort_order) VALUES
   (4, 2, '26108', 'kyoto-ukyo', '右京区', 1);
 INSERT INTO stations (id, name, area_id) VALUES (1, '神谷町駅', 2), (2, '虎ノ門ヒルズ駅', 2), (3, '溜池山王駅', 1), (4, '赤坂駅', 1);
 INSERT INTO shrines (id, slug, name, kana, area_id, catch, benefit, address, official_url, instagram_url, highlight, after_visit, popularity, has_goshuin, is_published, created_at) VALUES
-  (1, 'atago', '愛宕神社', 'あたごじんじゃ', 2, '出世の石段', '出世・仕事運', '東京都港区愛宕1-5-3', 'https://www.atago-jinja.com/', 'https://www.instagram.com/reel/DAbc123/', '86段の石段', '近くの蕎麦屋で一杯', 98, 1, 1, '2026-11-01 00:00:00'),
+  (1, 'atago', '愛宕神社', 'あたごじんじゃ', 2, '出世の石段', '出世・仕事運', '東京都港区愛宕1-5-3', 'https://www.atago-jinja.com/', 'https://www.instagram.com/atagojinja/', '86段の石段', '近くの蕎麦屋で一杯', 98, 1, 1, '2026-11-01 00:00:00'),
   (2, 'hie', '日枝神社', 'ひえじんじゃ', 1, '山王さん', '仕事運', '東京都千代田区永田町2-10-5', NULL, NULL, NULL, '赤坂で一杯', 80, 0, 1, '2026-11-02 00:00:00'),
   (3, 'draft', '下書きの神社', 'したがき', 3, '未公開', '-', '-', NULL, NULL, NULL, '-', 1, 0, 0, '2026-11-03 00:00:00');
 UPDATE shrines SET latitude = 35.664918, longitude = 139.748543 WHERE id = 1;
@@ -340,12 +340,12 @@ func TestAPIFromDB(t *testing.T) {
 	if hd.OfficialURL != "" {
 		t.Errorf("公式サイトがない神社: %q", hd.OfficialURL)
 	}
-	// Instagram のリール（#90）
-	if pd.InstagramURL != "https://www.instagram.com/reel/DAbc123/" || pd.InstagramEmbedURL != "https://www.instagram.com/reel/DAbc123/embed/" {
-		t.Errorf("リール: %q %q", pd.InstagramURL, pd.InstagramEmbedURL)
+	// 公式Instagram（#92）
+	if pd.OfficialInstagramURL != "https://www.instagram.com/atagojinja/" || pd.InstagramURL != "https://www.instagram.com/jinja_meshinomi/" {
+		t.Errorf("公式Instagram: %q %q", pd.OfficialInstagramURL, pd.InstagramURL)
 	}
-	if hd.InstagramURL != "https://www.instagram.com/jinja_meshinomi/" || hd.InstagramEmbedURL != "" {
-		t.Errorf("リールがない神社はアカウントのページ: %q %q", hd.InstagramURL, hd.InstagramEmbedURL)
+	if hd.OfficialInstagramURL != "" {
+		t.Errorf("公式Instagram がない神社: %q", hd.OfficialInstagramURL)
 	}
 	if pd.Path != "/tokyo/minato/atago" || pd.Prefecture != (Option{Slug: "tokyo", Label: "東京都"}) {
 		t.Errorf("path = %s, prefecture = %+v", pd.Path, pd.Prefecture)
@@ -523,7 +523,7 @@ func TestLoadCatalogWithoutOfficialURL(t *testing.T) {
 	}
 }
 
-// 管理画面で Instagram のリールの列を足す前の DB でも読める（#90）
+// 管理画面で公式Instagram の列を足す前の DB でも読める（#90・#92）
 func TestLoadCatalogWithoutInstagramURL(t *testing.T) {
 	db := openTestDB(t)
 	if _, err := db.Exec("ALTER TABLE shrines DROP COLUMN instagram_url"); err != nil {
@@ -531,10 +531,10 @@ func TestLoadCatalogWithoutInstagramURL(t *testing.T) {
 	}
 	c, err := loadCatalog(context.Background(), db)
 	if err != nil {
-		t.Fatalf("リールの列がなくても読める: %v", err)
+		t.Fatalf("公式Instagram の列がなくても読める: %v", err)
 	}
 	if len(c.shrines) != 2 || c.shrines[1].InstagramURL != "" || c.shrines[1].OfficialURL != "https://www.atago-jinja.com/" {
-		t.Errorf("神社と公式サイトは読め、リールはなし: %+v", c.shrines)
+		t.Errorf("神社と公式サイトは読め、公式Instagram はなし: %+v", c.shrines)
 	}
 }
 

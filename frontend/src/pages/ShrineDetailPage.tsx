@@ -37,9 +37,19 @@ function visibleRows(rows: InfoRow[]): InfoRow[] {
   return rows.filter((r) => r.value?.trim());
 }
 
-function Table({ rows, deities, officialUrl }: { rows: InfoRow[]; deities?: Deity[]; officialUrl?: string }) {
+function Table({
+  rows,
+  deities,
+  officialUrl,
+  officialInstagramUrl,
+}: {
+  rows: InfoRow[];
+  deities?: Deity[];
+  officialUrl?: string;
+  officialInstagramUrl?: string;
+}) {
   const shown = visibleRows(rows);
-  if (shown.length === 0 && !officialUrl) return null;
+  if (shown.length === 0 && !officialUrl && !officialInstagramUrl) return null;
   return (
     <table className="tbl">
       <tbody>
@@ -59,9 +69,29 @@ function Table({ rows, deities, officialUrl }: { rows: InfoRow[]; deities?: Deit
             </td>
           </tr>
         )}
+        {officialInstagramUrl && (
+          <tr>
+            <th scope="row">公式Instagram</th>
+            <td>
+              <a href={officialInstagramUrl} target="_blank" rel="noopener">
+                {instagramLabel(officialInstagramUrl)}
+              </a>
+            </td>
+          </tr>
+        )}
       </tbody>
     </table>
   );
+}
+
+/** 公式Instagram のリンクの文字（@アカウント名）。読めなければ URL のまま（#92） */
+function instagramLabel(url: string): string {
+  try {
+    const name = new URL(url).pathname.replace(/^\/+|\/+$/g, "");
+    return name ? `@${name}` : url;
+  } catch {
+    return url;
+  }
 }
 
 /** 公式サイトのリンクの文字。URL のホスト名（www. は外す）。読めなければ URL のまま */
@@ -115,7 +145,7 @@ function Detail({ d }: { d: ShrineDetail }) {
   const shops = d.shops ?? [];
   const sake = visibleRows(d.sake ?? []);
   const shown: Record<string, boolean> = {
-    "d-info": info.length > 0 || !!d.officialUrl,
+    "d-info": info.length > 0 || !!d.officialUrl || !!d.officialInstagramUrl,
     "d-shops": shops.length > 0,
     "d-sake": sake.length > 0,
     "d-access": true,
@@ -206,7 +236,7 @@ function Detail({ d }: { d: ShrineDetail }) {
           {shown["d-info"] && (
             <section id="d-info">
               <h2 className="st">神社の情報</h2>
-              <Table rows={info} deities={d.deities} officialUrl={d.officialUrl} />
+              <Table rows={info} deities={d.deities} officialUrl={d.officialUrl} officialInstagramUrl={d.officialInstagramUrl} />
             </section>
           )}
 
@@ -270,28 +300,10 @@ function Detail({ d }: { d: ShrineDetail }) {
 
           <section id="d-reel" className="dreel">
             <h2 className="st">リール</h2>
-            {d.instagramEmbedUrl ? (
-              <>
-                <p>{d.name}の参拝の雰囲気を、Instagramのリールで紹介しています。</p>
-                <iframe
-                  className="dreel__embed"
-                  title={`${d.name}のリール`}
-                  src={d.instagramEmbedUrl}
-                  loading="lazy"
-                  allow="encrypted-media"
-                />
-                <a className="btn btn--ghost" href={d.instagramUrl} target="_blank" rel="noopener noreferrer">
-                  Instagramで見る
-                </a>
-              </>
-            ) : (
-              <>
-                <p>参拝の雰囲気と帰りの一杯は、Instagramのリールで見られます。</p>
-                <a className="btn" href={d.instagramUrl} target="_blank" rel="noopener noreferrer">
-                  リールで雰囲気を見る
-                </a>
-              </>
-            )}
+            <p>参拝の雰囲気と帰りの一杯は、Instagramのリールで見られます。</p>
+            <a className="btn" href={d.instagramUrl} target="_blank" rel="noopener noreferrer">
+              リールで雰囲気を見る
+            </a>
           </section>
         </div>
 
