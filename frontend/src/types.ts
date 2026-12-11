@@ -131,7 +131,10 @@ export type ShrineDetail = {
   shops: Shop[];
   sake: InfoRow[];
   related: RelatedShrine[];
+  /** 「リールで雰囲気を見る」の行き先。その神社のリールがあればリール、なければアカウントのページ（#90） */
   instagramUrl: string;
+  /** リールを埋め込む iframe の URL。リールがない神社はない（#90） */
+  instagramEmbedUrl?: string;
 };
 
 // ---------- エリア（backend/areas.go） ----------
