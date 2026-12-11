@@ -24,31 +24,31 @@ type RelatedShrine struct {
 }
 
 type ShrineDetail struct {
-	ID                string          `json:"id"`
-	Path              string          `json:"path"`       // このページの URL（例：/tokyo/minato/atago-jinja）
-	Prefecture        Option          `json:"prefecture"` // 都道府県（slug・label）
-	Name              string          `json:"name"`
-	Kana              string          `json:"kana"`
-	Worry             Option          `json:"worry"`
-	Groups            []Option        `json:"groups"`  // くくり（東京十社・神宮・大社 など）。なければ空
-	Deities           []Deity         `json:"deities"` // 祀られている神様（先頭が主祭神）。なければ空
-	Area              Option          `json:"area"`
-	Tags              []string        `json:"tags"`
-	Catch             string          `json:"catch"`
-	Stations          string          `json:"stations"`
-	Address           string          `json:"address"`
-	OfficialURL       string          `json:"officialUrl,omitempty"` // 公式サイトの URL（http(s) のものだけ）。#78
-	Location          *Location       `json:"location,omitempty"`    // 緯度・経度。なければ省き、地図の代わりに「Googleマップで開く」の枠を出す
-	MainPhoto         string          `json:"mainPhoto"`
-	Thumbs            []string        `json:"thumbs"`
-	Images            []Photo         `json:"images"` // 写真（先頭がメイン写真）。写真がまだなければ空で、mainPhoto・thumbs の仮の枠を出す
-	Days              []string        `json:"days"`
-	Info              []InfoRow       `json:"info"`
-	Shops             []Shop          `json:"shops"`
-	Sake              []InfoRow       `json:"sake"`
-	Related           []RelatedShrine `json:"related"`
-	InstagramURL      string          `json:"instagramUrl"`                // 「リールで雰囲気を見る」の行き先。リールがなければアカウントのページ
-	InstagramEmbedURL string          `json:"instagramEmbedUrl,omitempty"` // リールを埋め込む iframe の URL。リールがなければ省く
+	ID                   string          `json:"id"`
+	Path                 string          `json:"path"`       // このページの URL（例：/tokyo/minato/atago-jinja）
+	Prefecture           Option          `json:"prefecture"` // 都道府県（slug・label）
+	Name                 string          `json:"name"`
+	Kana                 string          `json:"kana"`
+	Worry                Option          `json:"worry"`
+	Groups               []Option        `json:"groups"`  // くくり（東京十社・神宮・大社 など）。なければ空
+	Deities              []Deity         `json:"deities"` // 祀られている神様（先頭が主祭神）。なければ空
+	Area                 Option          `json:"area"`
+	Tags                 []string        `json:"tags"`
+	Catch                string          `json:"catch"`
+	Stations             string          `json:"stations"`
+	Address              string          `json:"address"`
+	OfficialURL          string          `json:"officialUrl,omitempty"` // 公式サイトの URL（http(s) のものだけ）。#78
+	Location             *Location       `json:"location,omitempty"`    // 緯度・経度。なければ省き、地図の代わりに「Googleマップで開く」の枠を出す
+	MainPhoto            string          `json:"mainPhoto"`
+	Thumbs               []string        `json:"thumbs"`
+	Images               []Photo         `json:"images"` // 写真（先頭がメイン写真）。写真がまだなければ空で、mainPhoto・thumbs の仮の枠を出す
+	Days                 []string        `json:"days"`
+	Info                 []InfoRow       `json:"info"`
+	Shops                []Shop          `json:"shops"`
+	Sake                 []InfoRow       `json:"sake"`
+	Related              []RelatedShrine `json:"related"`
+	InstagramURL         string          `json:"instagramUrl"`                   // 「リールで雰囲気を見る」の行き先（このサイトのアカウント）
+	OfficialInstagramURL string          `json:"officialInstagramUrl,omitempty"` // 神社の公式 Instagram アカウントの URL。なければ省く。#92
 }
 
 func findShrine(id string) (Shrine, bool) {
@@ -162,37 +162,30 @@ func buildShrineDetail(s Shrine) ShrineDetail {
 		Related:      relatedShrines(s, 3),
 		InstagramURL: "https://www.instagram.com/" + instagramUser + "/",
 	}
-	if reel, embed := instagramReel(s.InstagramURL); reel != "" {
-		d.InstagramURL, d.InstagramEmbedURL = reel, embed
-	}
+	d.OfficialInstagramURL = instagramAccount(s.InstagramURL)
 	return d
 }
 
-// instagramReel は Instagram のリール・投稿の URL（https://www.instagram.com/reel/XXX/?igsh=… など）を、
-// 開く URL（https://www.instagram.com/reel/XXX/）と埋め込み用の URL（…/embed/）にそろえる。
-// 共有リンクに付く ?igsh= などは落とす。リール・投稿の URL でなければ空を返す
-func instagramReel(raw string) (page, embed string) {
+// instagramAccount は Instagram のアカウントの URL（https://www.instagram.com/atagojinja/?igsh=… など）を
+// https://www.instagram.com/アカウント名/ にそろえる。共有リンクに付く ?igsh= などは落とす。
+// アカウントの URL でなければ（リール・投稿・ほかのサイトなど）空を返す
+func instagramAccount(raw string) string {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Scheme != "https" || (u.Host != "www.instagram.com" && u.Host != "instagram.com") {
-		return "", ""
+		return ""
 	}
-	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
-	if len(parts) != 2 || !instagramCode.MatchString(parts[1]) {
-		return "", ""
+	name := strings.Trim(u.Path, "/")
+	if !instagramName.MatchString(name) || instagramReserved[name] {
+		return ""
 	}
-	kind := parts[0]
-	switch kind {
-	case "reel", "p":
-	case "reels":
-		kind = "reel"
-	default:
-		return "", ""
-	}
-	page = "https://www.instagram.com/" + kind + "/" + parts[1] + "/"
-	return page, page + "embed/"
+	return "https://www.instagram.com/" + name + "/"
 }
 
-var instagramCode = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+// Instagram のアカウント名に使える文字（英数字・ピリオド・アンダースコア、30文字まで）
+var instagramName = regexp.MustCompile(`^[A-Za-z0-9._]{1,30}$`)
+
+// アカウント名ではない、Instagram のページのパス
+var instagramReserved = map[string]bool{"explore": true, "accounts": true, "reels": true, "direct": true, "stories": true}
 
 // deityNames は「火産霊命（ほむすびのみこと）・◯◯」のように、読みがなをかっこで添えてつなぐ
 func deityNames(ds []Deity) string {
