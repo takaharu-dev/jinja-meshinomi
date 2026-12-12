@@ -22,6 +22,7 @@ export function websiteJsonLd(): object {
 
 /** 神社の詳細ページ：神社（PlaceOfWorship）。写真は登録されているものだけ（仮の枠の画像は入れない） */
 export function shrineJsonLd(d: ShrineDetail): object {
+  const sameAs = [d.officialUrl, d.officialInstagramUrl].filter((u): u is string => !!u);
   const images = (d.images ?? []).map((p) => p.url).filter(Boolean);
   return {
     "@context": CONTEXT,
@@ -35,8 +36,8 @@ export function shrineJsonLd(d: ShrineDetail): object {
       : {}),
     ...(d.location ? { geo: { "@type": "GeoCoordinates", latitude: d.location.lat, longitude: d.location.lng } } : {}),
     ...(images.length ? { image: images } : {}),
-    // 公式サイト（#78）。同じ神社を指すページとして Google に伝える
-    ...(d.officialUrl ? { sameAs: [d.officialUrl] } : {}),
+    // 公式サイト（#78）・公式Instagram（#92）。同じ神社を指すページとして Google に伝える
+    ...(sameAs.length ? { sameAs } : {}),
   };
 }
 

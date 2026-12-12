@@ -150,7 +150,7 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 	}
 	c.areaPrefs = buildAreaPrefs(areaRefs)
 
-	// 神社（新着順）。公式サイトの列（official_url）と Instagram のリールの列（instagram_url）は後から足したので、
+	// 神社（新着順）。公式サイトの列（official_url）と 公式Instagram の列（instagram_url）は後から足したので、
 	// まだない DB ではそれなしで読む
 	const shrineQuery = `
 		SELECT s.id, s.slug, s.name, s.kana, a.slug, s.catch, s.benefit, s.address,
@@ -161,7 +161,7 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 	const officialCol, instagramCol = "COALESCE(s.official_url, '')", "COALESCE(s.instagram_url, '')"
 	shrineRows, err := db.QueryContext(ctx, fmt.Sprintf(shrineQuery, officialCol, instagramCol))
 	if isUnknownColumn(err) {
-		log.Printf("catalog: shrines の Instagram のリールの列がまだないので、リールなしで読む: %v", err)
+		log.Printf("catalog: shrines の公式Instagram の列がまだないので、公式Instagram なしで読む: %v", err)
 		shrineRows, err = db.QueryContext(ctx, fmt.Sprintf(shrineQuery, officialCol, "''"))
 	}
 	if isUnknownColumn(err) {

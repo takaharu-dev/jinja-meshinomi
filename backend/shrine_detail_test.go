@@ -116,37 +116,35 @@ func TestShrineDetailNotFound(t *testing.T) {
 	}
 }
 
-// リールの URL を、開く URL と埋め込み用の URL にそろえる（#90）
-func TestInstagramReel(t *testing.T) {
-	for _, tc := range []struct{ in, page, embed string }{
-		{"https://www.instagram.com/reel/DAbc123_-x/", "https://www.instagram.com/reel/DAbc123_-x/", "https://www.instagram.com/reel/DAbc123_-x/embed/"},
-		{" https://www.instagram.com/reel/DAbc123/?igsh=MWx0dGJ6 ", "https://www.instagram.com/reel/DAbc123/", "https://www.instagram.com/reel/DAbc123/embed/"},
-		{"https://instagram.com/reels/DAbc123", "https://www.instagram.com/reel/DAbc123/", "https://www.instagram.com/reel/DAbc123/embed/"},
-		{"https://www.instagram.com/p/DAbc123/", "https://www.instagram.com/p/DAbc123/", "https://www.instagram.com/p/DAbc123/embed/"},
-		{"", "", ""},
-		{"https://www.instagram.com/jinja_meshinomi/", "", ""},
-		{"http://www.instagram.com/reel/DAbc123/", "", ""},
-		{"https://evil.example/reel/DAbc123/", "", ""},
-		{"https://www.instagram.com/reel/DAbc123/embed/", "", ""},
-		{"javascript:alert(1)", "", ""},
+// 公式Instagram の URL を、アカウントの URL にそろえる（#92）
+func TestInstagramAccount(t *testing.T) {
+	for _, tc := range []struct{ in, want string }{
+		{"https://www.instagram.com/atagojinja/", "https://www.instagram.com/atagojinja/"},
+		{" https://instagram.com/meiji.jingu_official?igsh=MWx0 ", "https://www.instagram.com/meiji.jingu_official/"},
+		{"", ""},
+		{"https://www.instagram.com/reel/DAbc123/", ""},
+		{"https://www.instagram.com/p/DAbc123/", ""},
+		{"https://www.instagram.com/explore/", ""},
+		{"http://www.instagram.com/atagojinja/", ""},
+		{"https://x.com/atagojinja", ""},
+		{"javascript:alert(1)", ""},
 	} {
-		page, embed := instagramReel(tc.in)
-		if page != tc.page || embed != tc.embed {
-			t.Errorf("instagramReel(%q) = %q, %q; want %q, %q", tc.in, page, embed, tc.page, tc.embed)
+		if got := instagramAccount(tc.in); got != tc.want {
+			t.Errorf("instagramAccount(%q) = %q, want %q", tc.in, got, tc.want)
 		}
 	}
 }
 
-// リールがあればそのリールを開き、なければアカウントのページを開く（#90）
-func TestShrineDetailInstagram(t *testing.T) {
+// 公式Instagram があれば返し、「リールで雰囲気を見る」はこのサイトのアカウントのまま（#92）
+func TestShrineDetailOfficialInstagram(t *testing.T) {
 	s := shrineByID("atago")
 	d := buildShrineDetail(s)
-	if d.InstagramURL != "https://www.instagram.com/jinja_meshinomi/" || d.InstagramEmbedURL != "" {
-		t.Errorf("リールがなければアカウントのページ: %q %q", d.InstagramURL, d.InstagramEmbedURL)
+	if d.OfficialInstagramURL != "" || d.InstagramURL != "https://www.instagram.com/jinja_meshinomi/" {
+		t.Errorf("公式Instagram がなければ省く: %q %q", d.OfficialInstagramURL, d.InstagramURL)
 	}
-	s.InstagramURL = "https://www.instagram.com/reel/DAbc123/?igsh=x"
+	s.InstagramURL = "https://www.instagram.com/atagojinja/?igsh=x"
 	d = buildShrineDetail(s)
-	if d.InstagramURL != "https://www.instagram.com/reel/DAbc123/" || d.InstagramEmbedURL != "https://www.instagram.com/reel/DAbc123/embed/" {
-		t.Errorf("リールがあればそのリール: %q %q", d.InstagramURL, d.InstagramEmbedURL)
+	if d.OfficialInstagramURL != "https://www.instagram.com/atagojinja/" || d.InstagramURL != "https://www.instagram.com/jinja_meshinomi/" {
+		t.Errorf("公式Instagram: %q, リール: %q", d.OfficialInstagramURL, d.InstagramURL)
 	}
 }
