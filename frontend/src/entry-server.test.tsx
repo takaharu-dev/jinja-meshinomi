@@ -162,7 +162,7 @@ describe("render", () => {
     expect(ld[0].sameAs).toEqual(["https://www.atago-jinja.com/"]);
   });
 
-  it("公式Instagram があれば、神社の情報にリンクを出し、sameAs に入れる。リールのボタンはこのサイトのアカウントのまま（#92）", async () => {
+  it("公式Instagram があれば、神社の情報にリンクを出し、sameAs に入れる（#92）", async () => {
     const detail = {
       id: "atago", path: "/tokyo/minato/atago", prefecture: { slug: "tokyo", label: "東京都" }, name: "愛宕神社", kana: "",
       worry: { slug: "career", label: "仕事・出世" }, area: { slug: "minato", label: "港区" },
@@ -179,6 +179,25 @@ describe("render", () => {
     expect(page.html).not.toContain("<iframe");
     const ld = [...page.head.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
     expect(ld[0].sameAs).toEqual(["https://www.atago-jinja.com/", "https://www.instagram.com/atagojinja/"]);
+  });
+
+  it("リールが登録されている神社だけ、リールの欄・タブ・ボタンを出し、そのリールへリンクする", async () => {
+    const base = {
+      id: "atago", path: "/tokyo/minato/atago", prefecture: { slug: "tokyo", label: "東京都" }, name: "愛宕神社", kana: "",
+      worry: { slug: "career", label: "仕事・出世" }, area: { slug: "minato", label: "港区" },
+      groups: [], deities: [], tags: [], catch: "", stations: "", address: "",
+      mainPhoto: "", thumbs: [], images: [], days: [], info: [], shops: [], sake: [], related: [],
+      instagramUrl: "https://www.instagram.com/jinja_meshinomi/",
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(base), { status: 200 })));
+    let page = await render("/tokyo/minato/atago", ORIGIN);
+    expect(page.html).not.toContain("リール");
+
+    const reel = "https://www.instagram.com/reel/DAbCdEfGh12/";
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...base, reelUrl: reel }), { status: 200 })));
+    page = await render("/tokyo/minato/atago", ORIGIN);
+    expect(page.html).toContain('href="#d-reel"');
+    expect(page.html.match(new RegExp(`href="${reel}"`, "g"))?.length).toBe(3);
   });
 
   it("公式サイトがない神社には、リンクも sameAs も出さない", async () => {

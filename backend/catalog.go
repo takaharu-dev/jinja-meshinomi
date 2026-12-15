@@ -336,6 +336,9 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 	if err := loadGroups(ctx, db, c.shrines, shrineIndex); err != nil {
 		return nil, fmt.Errorf("shrine_shrine_group: %w", err)
 	}
+	if err := loadReels(ctx, db, c.shrines, shrineIndex); err != nil {
+		return nil, fmt.Errorf("reels: %w", err)
+	}
 	if err := loadLocations(ctx, db, c.shrines, shrineIndex); err != nil {
 		return nil, fmt.Errorf("shrines.latitude: %w", err)
 	}
@@ -502,6 +505,29 @@ func loadLocations(ctx context.Context, db *sql.DB, shrines []Shrine, index map[
 		}
 		if i, ok := index[id]; ok {
 			shrines[i].Location = &loc
+		}
+		return nil
+	})
+}
+
+// loadReels は神社ごとのリールの URL（shrines.reel_url）を読む。後から足す列なので、まだない DB では読まない
+func loadReels(ctx context.Context, db *sql.DB, shrines []Shrine, index map[int64]int) error {
+	rows, err := db.QueryContext(ctx, `SELECT id, reel_url FROM shrines WHERE reel_url IS NOT NULL AND reel_url <> ''`)
+	if isUnknownColumn(err) {
+		log.Printf("catalog: shrines.reel_url がまだないので、リールなしで読む: %v", err)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return scanAll(rows, func() error {
+		var id int64
+		var reel string
+		if err := rows.Scan(&id, &reel); err != nil {
+			return err
+		}
+		if i, ok := index[id]; ok {
+			shrines[i].ReelURL = reel
 		}
 		return nil
 	})
