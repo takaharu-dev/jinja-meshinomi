@@ -279,6 +279,28 @@ describe("render", () => {
     expect(page.head).toContain(`imagesrcset="${srcset}" imagesizes="(max-width: 767px) 100vw, 800px"`);
   });
 
+  it("神様のページにパンくずの構造化データを出す", async () => {
+    const detail = { slug: "hondawakenomikoto", name: "誉田別命", kana: "ほんだわけのみこと", items: [], others: [] };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(detail), { status: 200 })));
+    const page = await render("/deities/hondawakenomikoto", ORIGIN);
+    const blocks = [...page.head.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    expect(blocks.map((b) => b["@type"])).toEqual(["BreadcrumbList"]);
+    expect(blocks[0].itemListElement.map((i: { item: string }) => i.item)).toEqual([
+      "https://jinja-meshinomi.com/",
+      "https://jinja-meshinomi.com/deities",
+      "https://jinja-meshinomi.com/deities/hondawakenomikoto",
+    ]);
+  });
+
+  it("一覧で「参拝のあとは」が空なら、その行を出さない", async () => {
+    const item = { id: "atago", path: "/tokyo/minato/atago", name: "愛宕神社", worry: { slug: "career", label: "仕事・出世" }, area: { slug: "minato", label: "港区", path: "/tokyo/minato" }, stations: "", access: "", benefit: "", catch: "", goshuin: false };
+    const list = { items: [{ ...item, afterVisit: "" }, { ...item, id: "hie", path: "/tokyo/chiyoda/hie", name: "日枝神社", afterVisit: "赤坂で軽く一杯" }], total: 2, q: "", station: "", sort: "new", filters: { worry: [], area: [], kodawari: [] } };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(list), { status: 200 })));
+    const page = await render("/shrines", ORIGIN);
+    expect(page.html.match(/参拝のあとは/g)?.length).toBe(1);
+    expect(page.html).toContain("赤坂で軽く一杯");
+  });
+
   it("ページが見つからないときは構造化データを出さない", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
     const page = await render("/shrines/nope", ORIGIN);

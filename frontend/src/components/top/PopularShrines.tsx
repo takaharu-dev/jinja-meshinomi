@@ -23,9 +23,11 @@ export default function PopularShrines({ shrines }: { shrines: ShrineCard[] }) {
               <small>
                 {s.area}｜{s.access}
               </small>
-              <p>
-                参拝のあとは <em>{s.afterVisit}</em>
-              </p>
+              {s.afterVisit && (
+                <p>
+                  参拝のあとは <em>{s.afterVisit}</em>
+                </p>
+              )}
               <SaveButton id={s.id} name={s.name} className="tb-save" />
             </div>
           </article>
