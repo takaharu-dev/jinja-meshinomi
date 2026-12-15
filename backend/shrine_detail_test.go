@@ -148,3 +148,32 @@ func TestShrineDetailOfficialInstagram(t *testing.T) {
 		t.Errorf("公式Instagram: %q, リール: %q", d.OfficialInstagramURL, d.InstagramURL)
 	}
 }
+
+func TestInstagramPostURL(t *testing.T) {
+	cases := map[string]string{
+		"https://www.instagram.com/reel/DAbCdEfGh12/?igsh=abc":        "https://www.instagram.com/reel/DAbCdEfGh12/",
+		"https://instagram.com/p/DAbCdEfGh12":                         "https://www.instagram.com/p/DAbCdEfGh12/",
+		"https://www.instagram.com/reels/DAbCdEfGh12/":                "https://www.instagram.com/reel/DAbCdEfGh12/",
+		"https://www.instagram.com/jinja_meshinomi/reel/DAbCdEfGh12/": "https://www.instagram.com/reel/DAbCdEfGh12/",
+		"https://www.instagram.com/jinja_meshinomi/":                  "",
+		"javascript:alert(1)":                                         "",
+		"https://example.com/reel/DAbCdEfGh12/":                       "",
+		"":                                                            "",
+	}
+	for in, want := range cases {
+		if got := instagramPostURL(in); got != want {
+			t.Errorf("instagramPostURL(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestShrineDetailReelURL(t *testing.T) {
+	s, _ := findShrine("atago")
+	if d := buildShrineDetail(s); d.ReelURL != "" {
+		t.Errorf("リール未登録なのに reelUrl = %q", d.ReelURL)
+	}
+	s.ReelURL = "https://www.instagram.com/reel/DAbCdEfGh12/?igsh=x"
+	if d := buildShrineDetail(s); d.ReelURL != "https://www.instagram.com/reel/DAbCdEfGh12/" {
+		t.Errorf("reelUrl = %q", d.ReelURL)
+	}
+}

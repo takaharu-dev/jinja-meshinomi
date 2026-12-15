@@ -49,6 +49,7 @@ type ShrineDetail struct {
 	Related              []RelatedShrine `json:"related"`
 	InstagramURL         string          `json:"instagramUrl"`                   // 「リールで雰囲気を見る」の行き先（このサイトのアカウント）
 	OfficialInstagramURL string          `json:"officialInstagramUrl,omitempty"` // 神社の公式 Instagram アカウントの URL。なければ省く。#92
+	ReelURL              string          `json:"reelUrl,omitempty"`              // この神社のリールの URL。登録がなければ省き、リールの欄を出さない
 }
 
 func findShrine(id string) (Shrine, bool) {
@@ -163,6 +164,7 @@ func buildShrineDetail(s Shrine) ShrineDetail {
 		InstagramURL: "https://www.instagram.com/" + instagramUser + "/",
 	}
 	d.OfficialInstagramURL = instagramAccount(s.InstagramURL)
+	d.ReelURL = instagramPostURL(s.ReelURL)
 	return d
 }
 
@@ -183,6 +185,33 @@ func instagramAccount(raw string) string {
 
 // Instagram のアカウント名に使える文字（英数字・ピリオド・アンダースコア、30文字まで）
 var instagramName = regexp.MustCompile(`^[A-Za-z0-9._]{1,30}$`)
+
+// instagramPostURL は Instagram の投稿・リールの URL（https://www.instagram.com/reel/XXXX/?igsh=… など）を
+// https://www.instagram.com/reel/XXXX/ にそろえる。投稿・リールの URL でなければ空を返す
+func instagramPostURL(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+		return ""
+	}
+	if h := strings.ToLower(u.Host); h != "instagram.com" && h != "www.instagram.com" {
+		return ""
+	}
+	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
+	// /reel/XXXX・/p/XXXX のほか、/アカウント名/reel/XXXX の形もある
+	if len(parts) == 3 {
+		parts = parts[1:]
+	}
+	if len(parts) != 2 || (parts[0] != "reel" && parts[0] != "reels" && parts[0] != "p") || !instagramCode.MatchString(parts[1]) {
+		return ""
+	}
+	kind := parts[0]
+	if kind == "reels" {
+		kind = "reel"
+	}
+	return "https://www.instagram.com/" + kind + "/" + parts[1] + "/"
+}
+
+var instagramCode = regexp.MustCompile(`^[A-Za-z0-9_-]{5,64}$`)
 
 // アカウント名ではない、Instagram のページのパス
 var instagramReserved = map[string]bool{"explore": true, "accounts": true, "reels": true, "direct": true, "stories": true}

@@ -149,7 +149,7 @@ function Detail({ d }: { d: ShrineDetail }) {
     "d-shops": shops.length > 0,
     "d-sake": sake.length > 0,
     "d-access": true,
-    "d-reel": true,
+    "d-reel": !!d.reelUrl,
   };
   const tabs = TABS.filter((t) => shown[t.id]);
   const tabKey = tabs.map((t) => t.id).join(",");
@@ -298,22 +298,26 @@ function Detail({ d }: { d: ShrineDetail }) {
             )}
           </section>
 
-          <section id="d-reel" className="dreel">
-            <h2 className="st">リール</h2>
-            <p>参拝の雰囲気と帰りの一杯は、Instagramのリールで見られます。</p>
-            <a className="btn" href={d.instagramUrl} target="_blank" rel="noopener noreferrer">
-              リールで雰囲気を見る
-            </a>
-          </section>
+          {d.reelUrl && (
+            <section id="d-reel" className="dreel">
+              <h2 className="st">リール</h2>
+              <p>参拝の雰囲気と帰りの一杯は、Instagramのリールで見られます。</p>
+              <a className="btn" href={d.reelUrl} target="_blank" rel="noopener noreferrer">
+                リールで雰囲気を見る
+              </a>
+            </section>
+          )}
         </div>
 
         <aside className="dside">
           <div className="abox">
             <b>{d.name}</b>
             <small>{[d.stations, d.area.label].filter(Boolean).join("｜")}</small>
-            <a className="btn" href={d.instagramUrl} target="_blank" rel="noopener noreferrer">
-              リールで雰囲気を見る
-            </a>
+            {d.reelUrl && (
+              <a className="btn" href={d.reelUrl} target="_blank" rel="noopener noreferrer">
+                リールで雰囲気を見る
+              </a>
+            )}
             <SaveButton id={d.id} name={d.name} variant="full" className="btn btn--ghost" />
           </div>
           {d.related.length > 0 && (
@@ -336,9 +340,11 @@ function Detail({ d }: { d: ShrineDetail }) {
       {/* スマホ：下に固定 */}
       <div className="dbar">
         <SaveButton id={d.id} name={d.name} className="btn btn--ghost" />
-        <a className="btn" href={d.instagramUrl} target="_blank" rel="noopener noreferrer">
-          リールで雰囲気を見る
-        </a>
+        {d.reelUrl && (
+          <a className="btn" href={d.reelUrl} target="_blank" rel="noopener noreferrer">
+            リールで雰囲気を見る
+          </a>
+        )}
       </div>
     </article>
   );

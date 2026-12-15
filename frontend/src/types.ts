@@ -133,6 +133,8 @@ export type ShrineDetail = {
   related: RelatedShrine[];
   /** 「リールで雰囲気を見る」の行き先（このサイトのアカウント） */
   instagramUrl: string;
+  /** この神社のリールの URL。登録がなければ省かれ、リールの欄・ボタンを出さない */
+  reelUrl?: string;
   /** 神社の公式 Instagram アカウントの URL。やっていない神社はない（#92） */
   officialInstagramUrl?: string;
 };
