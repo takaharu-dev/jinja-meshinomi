@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -89,6 +90,12 @@ func TestLegacyShrineRedirect(t *testing.T) {
 	mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/legacy/shrines/no-such-shrine", nil))
 	if rec.Code != http.StatusNotFound {
 		t.Errorf("存在しない神社: status = %d", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+		t.Errorf("存在しない神社: Content-Type = %s", ct)
+	}
+	if body := rec.Body.String(); !strings.Contains(body, `content="noindex"`) || !strings.Contains(body, `href="/shrines"`) {
+		t.Errorf("存在しない神社: サイトへ戻れる noindex の 404 ページになっていない: %s", body)
 	}
 }
 

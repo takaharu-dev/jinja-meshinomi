@@ -180,6 +180,7 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 			&s.Highlight, &s.AfterVisit, &s.Popularity, &goshuin, &s.OfficialURL, &s.InstagramURL); err != nil {
 			return err
 		}
+		s.AfterVisit = cleanAfterVisit(s.AfterVisit)
 		s.WalkMin = -1
 		s.Tags = []string{}
 		if goshuin {
@@ -601,6 +602,16 @@ func loadDeityProfiles(ctx context.Context, db *sql.DB, photos map[int64][]Photo
 }
 
 // splitAliases は「・」や「、」で区切った別名を分ける
+// cleanAfterVisit は「参拝のあとは」の文。管理画面で入れた仮の文（「（参拝後の過ごし方はあとで記入）」など）は
+// 公開ページに出さないよう空にする
+func cleanAfterVisit(s string) string {
+	s = strings.TrimSpace(s)
+	if strings.Contains(s, "あとで記入") || strings.Contains(s, "後で記入") {
+		return ""
+	}
+	return s
+}
+
 func splitAliases(s string) []string {
 	out := []string{}
 	for _, a := range strings.FieldsFunc(s, func(r rune) bool { return r == '・' || r == '、' || r == ',' }) {

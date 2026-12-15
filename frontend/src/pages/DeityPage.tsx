@@ -5,6 +5,8 @@ import PhotoCredits from "../components/PhotoCredits";
 import ShrineRow from "../components/list/ShrineRow";
 import { usePageMeta } from "../pageMeta";
 import { deityDescription } from "../descriptions";
+import { breadcrumbJsonLd } from "../structuredData";
+import { SITE_NAME } from "../constants";
 import "./AreasPage.css";
 import "./DeitiesPage.css";
 import "./FeaturesPage.css";
@@ -29,6 +31,14 @@ export default function DeityPage() {
     title: `${d.name}｜どんな神様？祀る神社`,
     description: deityDescription(d),
     type: "article",
+    // 画面のパンくず（神社めし呑み ＞ 神様から探す ＞ 神様の名前）と同じ並び
+    jsonLd: [
+      breadcrumbJsonLd([
+        { name: SITE_NAME, path: "/" },
+        { name: "神様から探す", path: "/deities" },
+        { name: d.name, path: `/deities/${encodeURIComponent(d.slug)}` },
+      ]),
+    ],
     preloadImage: main && { ...main, sizes: HERO_SIZES },
   });
 

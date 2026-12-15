@@ -639,3 +639,17 @@ func TestCatalogStoreRefresh(t *testing.T) {
 		t.Errorf("503 にはキャッシュの指定を付けない: %q", cc)
 	}
 }
+
+func TestCleanAfterVisit(t *testing.T) {
+	cases := map[string]string{
+		"（参拝後の過ごし方はあとで記入）": "",
+		"後で記入":       "",
+		"  赤坂で軽く一杯 ": "赤坂で軽く一杯",
+		"":           "",
+	}
+	for in, want := range cases {
+		if got := cleanAfterVisit(in); got != want {
+			t.Errorf("cleanAfterVisit(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

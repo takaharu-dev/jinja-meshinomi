@@ -26,9 +26,11 @@ export default function ShrineRow({ shrine: s }: { shrine: ShrineItem }) {
           {s.goshuin && <span className="tag">御朱印あり</span>}
         </div>
         <p className="lr-c">{s.catch}</p>
-        <p className="lr-af">
-          参拝のあとは <em>{s.afterVisit}</em>
-        </p>
+        {s.afterVisit && (
+          <p className="lr-af">
+            参拝のあとは <em>{s.afterVisit}</em>
+          </p>
+        )}
       </div>
     </article>
   );

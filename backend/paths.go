@@ -143,9 +143,23 @@ func (s Shrine) Path() string {
 func handleLegacyShrine(w http.ResponseWriter, r *http.Request) {
 	s, ok := findShrine(r.PathValue("id"))
 	if !ok {
-		http.NotFound(w, r)
+		// 素の「404 page not found」ではなく、サイトへ戻れる 404 ページを返す（検索結果には出さない）
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("X-Robots-Tag", "noindex")
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(legacyNotFoundHTML))
 		return
 	}
 	w.Header().Set("Cache-Control", "public, max-age=3600")
 	http.Redirect(w, r, s.Path(), http.StatusMovedPermanently)
 }
+
+const legacyNotFoundHTML = `<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>ページが見つかりません｜神社めし呑み</title></head>
+<body style="font-family:sans-serif;text-align:center;padding:4em 1em">
+<h1>ページが見つかりません</h1>
+<p>お探しの神社のページは、移動したか削除された可能性があります。</p>
+<p><a href="/shrines">神社の一覧へ</a>　<a href="/">トップへ</a></p>
+</body></html>
+`
