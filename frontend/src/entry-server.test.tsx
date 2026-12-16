@@ -340,6 +340,22 @@ describe("render", () => {
     expect(page.html).toContain("tb-two");
   });
 
+  it("TOP：エリアから探すは地方ごとのアコーディオンで、閉じていてもリンクは HTML に入る（#100）", async () => {
+    const areaGroups = [
+      { name: "東京都", path: "/tokyo", count: 3, areas: [{ slug: "minato", label: "港区", path: "/tokyo/minato" }] },
+      { name: "埼玉県", path: "/saitama", count: 2, areas: [] },
+      { name: "京都府", path: "/kyoto", count: 1, areas: [] },
+    ];
+    const top = { worries: [], popular: [], mainFeature: { id: "", title: "", summary: "" }, subFeatures: [], areaGroups, recentLogs: [], instagramUser: "jinja_meshinomi" };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(top), { status: 200 })));
+    const page = await render("/", ORIGIN);
+    expect(page.html.match(/<details class="tb-region">/g)?.length).toBe(2);
+    expect(page.html).toMatch(/<summary><span>関東<\/span><small>5社<\/small><\/summary>/);
+    expect(page.html).toMatch(/<summary><span>近畿<\/span><small>1社<\/small><\/summary>/);
+    expect(page.html).not.toContain("北海道・東北");
+    expect(page.html).toContain('href="/tokyo/minato"');
+  });
+
   it("ページが見つからないときは構造化データを出さない", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
     const page = await render("/shrines/nope", ORIGIN);
