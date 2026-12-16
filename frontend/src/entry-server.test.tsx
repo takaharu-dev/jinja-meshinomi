@@ -320,6 +320,26 @@ describe("render", () => {
     expect(page.html).toContain("赤坂で軽く一杯");
   });
 
+  it("TOP：特集と参拝記録がまだないときは、その枠を出さない（#98）", async () => {
+    const top = { worries: [], popular: [], mainFeature: { id: "", title: "", summary: "" }, subFeatures: [], areaGroups: [], recentLogs: [], instagramUser: "jinja_meshinomi" };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(top), { status: 200 })));
+    const page = await render("/", ORIGIN);
+    expect(page.status).toBe(200);
+    expect(page.html).not.toContain("特集のメイン写真");
+    expect(page.html).not.toContain("最近の参拝記録");
+    expect(page.html).not.toContain("tb-two");
+  });
+
+  it("TOP：特集と参拝記録があれば、どちらも出す（#98）", async () => {
+    const shrine = { id: "atago", path: "/tokyo/minato/atago", name: "愛宕神社" };
+    const top = { worries: [], popular: [], mainFeature: { id: "work", title: "仕事でモヤモヤした日に行きたい神社", summary: "" }, subFeatures: [], areaGroups: [], recentLogs: [{ id: "l1", date: "2026-12-01", title: "愛宕神社へ", worry: "仕事", shrine }], instagramUser: "jinja_meshinomi" };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(top), { status: 200 })));
+    const page = await render("/", ORIGIN);
+    expect(page.html).toContain("仕事でモヤモヤした日に行きたい神社");
+    expect(page.html).toContain("最近の参拝記録");
+    expect(page.html).toContain("tb-two");
+  });
+
   it("ページが見つからないときは構造化データを出さない", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
     const page = await render("/shrines/nope", ORIGIN);

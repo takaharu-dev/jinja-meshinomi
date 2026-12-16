@@ -13,17 +13,24 @@ import "./TopPage.css";
 export default function TopPage() {
   const data = useLoaderData() as TopResponse;
   usePageMeta({ jsonLd: [websiteJsonLd()] });
+  // 特集・参拝記録がまだないときは、空の枠を出さない（#98）
+  const hasFeature = Boolean(data.mainFeature?.id);
+  const hasLogs = (data.recentLogs?.length ?? 0) > 0;
 
   return (
     <>
       <Hero worries={data.worries} />
       <div className="container tb-body">
         <PopularShrines shrines={data.popular} />
-        <Features main={data.mainFeature} subs={data.subFeatures} />
-        <div className="tb-two">
+        {hasFeature && <Features main={data.mainFeature} subs={data.subFeatures ?? []} />}
+        {hasLogs ? (
+          <div className="tb-two">
+            <AreaList groups={data.areaGroups} />
+            <RecentLogs logs={data.recentLogs} />
+          </div>
+        ) : (
           <AreaList groups={data.areaGroups} />
-          <RecentLogs logs={data.recentLogs} />
-        </div>
+        )}
         <InstagramBanner user={data.instagramUser} />
       </div>
     </>
