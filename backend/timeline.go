@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"net/http"
 	"slices"
+	"strings"
 )
 
 // GET /api/timeline/shrines 神社年表（/timeline/shrines）に出す神社を、創建の古い順に返す。#102
@@ -29,7 +30,8 @@ func buildShrineTimeline() []TimelineShrine {
 			Year:          s.Founded.Year, Label: s.Founded.Label, Note: s.Founded.Note,
 		})
 	}
-	// 西暦のない神社（神代・有史以前）が先頭。同じ年なら名前の順
+	// 西暦のない神社が先頭で、その中では神代 → 不詳の順。同じ年なら名前の順
+	mythical := func(s TimelineShrine) bool { return strings.HasPrefix(s.Label, "神代") }
 	slices.SortStableFunc(out, func(a, b TimelineShrine) int {
 		switch {
 		case a.Year == nil && b.Year != nil:
@@ -38,6 +40,11 @@ func buildShrineTimeline() []TimelineShrine {
 			return 1
 		case a.Year != nil && *a.Year != *b.Year:
 			return cmp.Compare(*a.Year, *b.Year)
+		case a.Year == nil && mythical(a) != mythical(b):
+			if mythical(a) {
+				return -1
+			}
+			return 1
 		}
 		return cmp.Compare(a.Name, b.Name)
 	})

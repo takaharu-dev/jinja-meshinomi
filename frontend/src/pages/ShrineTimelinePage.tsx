@@ -18,6 +18,7 @@ const PATH = "/timeline/shrines";
 export default function ShrineTimelinePage() {
   const shrines = useLoaderData() as TimelineShrine[];
   const eras = groupByEra(shrines);
+  const credited = shrines.flatMap((s) => (s.image?.credit ? [s.image] : []));
   usePageMeta({
     title: "神社年表｜創建が古い順に見る神社の歴史",
     description: shrineTimelineDescription(shrines),
@@ -34,7 +35,7 @@ export default function ShrineTimelinePage() {
         <h1>神社年表</h1>
         <p className="apage__lead">{LEADS.shrineTimeline}</p>
       </div>
-      <TimelineNav current={PATH} sections={eras.map((g) => g.era)} />
+      <TimelineNav current={PATH} sections={eras.map((g) => ({ ...g.era, count: g.items.filter((i) => i.kind === "shrine").length }))} />
       {shrines.length > 0 && (
         <p className="tlkey">
           <span className="tlkey__shrine">神社の創建</span>
@@ -77,7 +78,12 @@ export default function ShrineTimelinePage() {
       <p className="tlsource">
         創建の年は、神社に伝わる話（社伝）や公開されている資料をもとにしています。「社伝」とあるものは言い伝えの年です。諸説ある神社は、そのうちの1つを載せています。
       </p>
-      <PhotoCredits photos={shrines.flatMap((s) => (s.image ? [s.image] : []))} />
+      {credited.length > 0 && (
+        <details className="tlcredits">
+          <summary>写真の出典（{credited.length}枚）</summary>
+          <PhotoCredits photos={credited} />
+        </details>
+      )}
     </article>
   );
 }

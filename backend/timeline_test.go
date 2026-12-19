@@ -34,12 +34,13 @@ func TestShrineTimelineOrder(t *testing.T) {
 	shrines[2].Founded = &Founded{Label: "神代"}
 	shrines[3].Founded = &Founded{Year: yearPtr(1), Label: "載せない"}
 	shrines[3].Unlisted = true
+	shrines[4].Founded = &Founded{Label: "不詳"}
 
 	got := []string{}
 	for _, s := range buildShrineTimeline() {
 		got = append(got, s.Label)
 	}
-	if want := []string{"神代", "崇神天皇7年（社伝）", "768年"}; !slices.Equal(got, want) {
+	if want := []string{"神代", "不詳", "崇神天皇7年（社伝）", "768年"}; !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
