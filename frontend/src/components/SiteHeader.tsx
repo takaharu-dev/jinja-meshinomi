@@ -5,11 +5,13 @@ import SpMenu from "./SpMenu";
 import { INSTAGRAM_URL } from "../constants";
 import { searchPath } from "../search";
 
-const NAV = [
+// section：そのメニューに含まれるページの URL の始まり（to と違うときだけ）
+const NAV: { label: string; to: string; section?: string }[] = [
   { label: "悩みから探す", to: "/shrines" },
   { label: "エリアから探す", to: "/areas" },
   { label: "駅から探す", to: "/stations" },
   { label: "神様から探す", to: "/deities" },
+  { label: "年表", to: "/timeline/deities", section: "/timeline" },
   { label: "特集", to: "/features" },
   { label: "このサイトについて", to: "/about" },
 ];
@@ -31,7 +33,7 @@ export default function SiteHeader() {
       ? "/stations"
       : pathname === "/" || pathname.startsWith("/shrines")
         ? "/shrines"
-        : (NAV.find((n) => pathname.startsWith(n.to))?.to ?? null);
+        : (NAV.find((n) => pathname.startsWith(n.section ?? n.to))?.to ?? null);
 
   return (
     <header>

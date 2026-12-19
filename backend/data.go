@@ -83,8 +83,16 @@ type Shrine struct {
 	Deities   []Deity     // 祀られている神様（先頭が主祭神）。未入力なら詳細ページに出さない
 	Groups    []Option    // くくり（東京十社・神宮・大社 など）。未入力なら詳細ページに出さない
 	Location  *Location   // 緯度・経度（DB から読んだときだけ）。nil なら詳細ページに地図を埋め込まない
+	Founded   *Founded    // 創建。nil なら神社年表（/timeline/shrines）に出さない。#102
 
 	Unlisted bool // true にすると sitemap.xml に載せない（未完成のページ用）
+}
+
+// Founded は神社の創建の情報（神社年表に使う）
+type Founded struct {
+	Year  *int   // 並べるための西暦（紀元前はマイナス）。神代・有史以前は nil
+	Label string // 表示する創建年（例：神護景雲2年（768年））
+	Note  string // 創建のいきさつ（空なら出さない）
 }
 
 // Location は神社の緯度・経度（世界測地系）
@@ -195,6 +203,8 @@ func (s Shrine) Access() string {
 	return fmt.Sprintf("%s 徒歩%d分", s.Nearest, s.WalkMin)
 }
 
+func yearPtr(y int) *int { return &y }
+
 // 新着順に並べておく
 var shrines = []Shrine{
 	{ID: "atago", Name: "愛宕神社", Worry: "career", Area: "minato",
@@ -204,6 +214,7 @@ var shrines = []Shrine{
 		Kana: "あたごじんじゃ", Address: "東京都港区愛宕1-5-3",
 		Highlight: "86段の急な石段と、山の上の静かな境内", MainPhoto: "出世の石段",
 		Deities: []Deity{{Name: "火産霊命", Kana: "ほむすびのみこと", Slug: "homusubinomikoto"}},
+		Founded: &Founded{Year: yearPtr(1603), Label: "慶長8年（1603年）", Note: "徳川家康公の命で、江戸の火伏せの神として祀られた。"},
 		Shops: []Shop{
 			{Name: "店名が入ります", Genre: "蕎麦・日本酒", Distance: "徒歩◯分", Budget: "◯◯円〜", Recommend: "◯◯と日本酒"},
 			{Name: "店名が入ります", Genre: "居酒屋", Distance: "徒歩◯分", Budget: "◯◯円〜", Recommend: "◯◯と地酒"},
@@ -222,6 +233,7 @@ var shrines = []Shrine{
 		Kana: "ひえじんじゃ", Address: "東京都千代田区永田町2-10-5",
 		Deities: []Deity{{Name: "大山咋神", Kana: "おおやまくいのかみ", Slug: "ooyamakuinokami"}},
 		Groups:  []Option{{Slug: "tokyo-jissha", Label: "東京十社"}},
+		Founded: &Founded{Year: yearPtr(1478), Label: "文明10年（1478年）", Note: "太田道灌が江戸城の守りとして、川越の山王社を迎えた。"},
 	},
 	{ID: "kotohiragu", Name: "金刀比羅宮", Worry: "career", Area: "minato",
 		Catch: "虎ノ門のビル街で、運と流れを変えるお参り", Stations: "虎ノ門駅",

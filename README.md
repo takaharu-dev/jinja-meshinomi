@@ -33,6 +33,7 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 | GET | `/api/stations` | 最寄り駅（エリアごと）と、駅ごとの神社の件数 |
 | GET | `/api/deities` | 祭神の一覧（祀っている公開中の神社の多い順、件数つき）。slug のない祭神は出さない |
 | GET | `/api/deities/{slug}` | 祭神ページ（紹介・別名・神話・ご利益・神様の画像・祀っている神社の写真・神社の一覧・一緒に祀られていることが多い祭神）。なければ 404 |
+| GET | `/api/timeline/shrines` | 神社年表に出す神社（創建が入っている神社を古い順）。`year` は並べるための西暦で、神代・有史以前の神社にはない |
 | GET | `/api/features` | 特集の一覧 |
 | GET | `/api/features/{id}` | 特集の記事（導入文・対象の神社・ほかの特集）。存在しなければ 404 |
 | GET | `/api/logs` | 参拝記録の一覧（新しい順） |
@@ -51,6 +52,8 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 | `/stations` | 駅から探す |
 | `/deities` | 神様から探す（祭神の一覧） |
 | `/deities/:slug` | その神様を祀る神社（例：`/deities/sugawaranomichizanekou`） |
+| `/timeline/deities` | 神様年表（神話の流れと、神様として祀られた人。内容は `frontend/src/timeline/deityTimeline.ts`） |
+| `/timeline/shrines` | 神社年表（神社の創建と、神社の歴史。創建は管理画面の「創建」、歴史の出来事は `frontend/src/timeline/shrineHistory.ts`） |
 | `/features` | 特集の一覧 |
 | `/features/:id` | 特集の記事（例：`/features/career`） |
 | `/logs` | 参拝記録の一覧 |

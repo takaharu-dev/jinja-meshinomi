@@ -59,6 +59,7 @@ func newMux(staticDir string) *http.ServeMux {
 	mux.HandleFunc("GET /api/stations", handleStations)
 	mux.HandleFunc("GET /api/deities", handleDeities)
 	mux.HandleFunc("GET /api/deities/{slug}", handleDeity)
+	mux.HandleFunc("GET /api/timeline/shrines", handleShrineTimeline)
 	mux.HandleFunc("GET /api/features", handleFeatures)
 	mux.HandleFunc("GET /api/features/{id}", handleFeature)
 	mux.HandleFunc("GET /api/logs", handleLogs)
