@@ -9,7 +9,7 @@ import {
   type LoaderFunctionArgs,
   type RouteObject,
 } from "react-router";
-import { fetchAreas, fetchDeities, fetchDeity, fetchFeature, fetchFeatures, fetchLog, fetchLogs, fetchStations, fetchShrine, fetchShrines, fetchTop, NotFoundError } from "./api";
+import { fetchAreas, fetchDeities, fetchDeity, fetchFeature, fetchFeatures, fetchLog, fetchLogs, fetchStations, fetchShrine, fetchShrines, fetchShrineTimeline, fetchTop, NotFoundError } from "./api";
 import { loadSaved } from "./saved";
 import { shrineHref, shrineListHref } from "./paths";
 import type { ShrineItem, ShrineListResponse } from "./types";
@@ -24,6 +24,8 @@ import AreasPage from "./pages/AreasPage";
 import StationsPage from "./pages/StationsPage";
 import DeitiesPage from "./pages/DeitiesPage";
 import DeityPage from "./pages/DeityPage";
+import DeityTimelinePage from "./pages/DeityTimelinePage";
+import ShrineTimelinePage from "./pages/ShrineTimelinePage";
 import FeaturesPage from "./pages/FeaturesPage";
 import FeaturePage from "./pages/FeaturePage";
 import LogsPage from "./pages/LogsPage";
@@ -132,6 +134,8 @@ export const deitiesLoader = ({ request }: LoaderFunctionArgs) => load(fetchDeit
 export const deityLoader = ({ request, params }: LoaderFunctionArgs) =>
   load(fetchDeity(params.slug ?? "", request.signal));
 
+export const shrineTimelineLoader = ({ request }: LoaderFunctionArgs) => load(fetchShrineTimeline(request.signal));
+
 export const featuresLoader = ({ request }: LoaderFunctionArgs) => load(fetchFeatures(request.signal));
 
 export const featureLoader = ({ request, params }: LoaderFunctionArgs) =>
@@ -202,6 +206,9 @@ export const routes: RouteObject[] = [
           { path: "stations", element: <StationsPage />, loader: stationsLoader, hydrateFallbackElement: loading },
           { path: "deities", element: <DeitiesPage />, loader: deitiesLoader, hydrateFallbackElement: loading },
           { path: "deities/:slug", element: <DeityPage />, loader: deityLoader, hydrateFallbackElement: loading },
+          // 神様の画像と、祭神ページがあるかどうかを知るために祭神の一覧を使う
+          { path: "timeline/deities", element: <DeityTimelinePage />, loader: deitiesLoader, hydrateFallbackElement: loading },
+          { path: "timeline/shrines", element: <ShrineTimelinePage />, loader: shrineTimelineLoader, hydrateFallbackElement: loading },
           { path: "features", element: <FeaturesPage />, loader: featuresLoader, hydrateFallbackElement: loading },
           { path: "features/:id", element: <FeaturePage />, loader: featureLoader, hydrateFallbackElement: loading },
           { path: "logs", element: <LogsPage />, loader: logsLoader, hydrateFallbackElement: loading },

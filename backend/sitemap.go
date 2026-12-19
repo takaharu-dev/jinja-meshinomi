@@ -16,7 +16,7 @@ import (
 const defaultSiteURL = "https://jinja-meshinomi.com"
 
 // sitemap に載せる固定ページ（トップと一覧系）
-var sitemapStaticPaths = []string{"/", "/shrines", "/areas", "/stations", "/deities", "/features", "/logs", "/about"}
+var sitemapStaticPaths = []string{"/", "/shrines", "/areas", "/stations", "/deities", "/timeline/deities", "/timeline/shrines", "/features", "/logs", "/about"}
 
 func siteURL() string {
 	if v := os.Getenv("SITE_URL"); v != "" {

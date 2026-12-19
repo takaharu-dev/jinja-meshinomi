@@ -18,6 +18,9 @@ export default function DeitiesPage() {
         </nav>
         <h1>神様から探す</h1>
         <p className="apage__lead">{LEADS.deities}</p>
+        <p className="dlink">
+          <Link to="/timeline/deities">神話の流れを神様年表で見る ›</Link>
+        </p>
       </div>
 
       <ul className="dgrid" aria-label="祭神の一覧（祀っている神社の多い順）">

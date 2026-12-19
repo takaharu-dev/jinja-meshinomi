@@ -343,6 +343,9 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 	if err := loadLocations(ctx, db, c.shrines, shrineIndex); err != nil {
 		return nil, fmt.Errorf("shrines.latitude: %w", err)
 	}
+	if err := loadFounded(ctx, db, c.shrines, shrineIndex); err != nil {
+		return nil, fmt.Errorf("shrines.founded_label: %w", err)
+	}
 
 	// 写真（神社・参拝記録・祭神）。photoable_type は管理画面の morph map の短い名前。
 	// 出典の列（credit・license・source_url）と幅・高さの列（width・height）は後から足したので、
@@ -506,6 +509,36 @@ func loadLocations(ctx context.Context, db *sql.DB, shrines []Shrine, index map[
 		}
 		if i, ok := index[id]; ok {
 			shrines[i].Location = &loc
+		}
+		return nil
+	})
+}
+
+// loadFounded は神社の創建（神社年表に使う）を読む。founded_label が入っている神社だけ。#102
+// 後から足す列なので、まだない DB（管理画面のマイグレーション前）では創建なしで続ける
+func loadFounded(ctx context.Context, db *sql.DB, shrines []Shrine, index map[int64]int) error {
+	rows, err := db.QueryContext(ctx, `
+		SELECT id, founded_year, founded_label, COALESCE(founded_note, '') FROM shrines
+		WHERE founded_label IS NOT NULL AND founded_label <> ''`)
+	if isUnknownColumn(err) {
+		log.Printf("catalog: shrines.founded_label がまだないので、創建なしで読む: %v", err)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return scanAll(rows, func() error {
+		var id int64
+		var year sql.NullInt64
+		var f Founded
+		if err := rows.Scan(&id, &year, &f.Label, &f.Note); err != nil {
+			return err
+		}
+		if year.Valid {
+			f.Year = yearPtr(int(year.Int64))
+		}
+		if i, ok := index[id]; ok {
+			shrines[i].Founded = &f
 		}
 		return nil
 	})

@@ -120,6 +120,8 @@ INSERT INTO shrines (id, slug, name, kana, area_id, catch, benefit, address, off
   (3, 'draft', '下書きの神社', 'したがき', 3, '未公開', '-', '-', NULL, NULL, NULL, '-', 1, 0, 0, '2026-11-03 00:00:00');
 UPDATE shrines SET latitude = 35.664918, longitude = 139.748543 WHERE id = 1;
 UPDATE shrines SET latitude = 35.674952 WHERE id = 2;
+UPDATE shrines SET founded_year = 1603, founded_label = '慶長8年（1603年）', founded_note = '徳川家康公の命で祀られた。' WHERE id = 1;
+UPDATE shrines SET founded_label = '神代' WHERE id = 2;
 INSERT INTO shrine_worry (shrine_id, worry_id, is_primary) VALUES (1, 3, 0), (1, 1, 1), (2, 1, 1), (3, 2, 1);
 INSERT INTO shrine_station (shrine_id, station_id, walk_minutes, is_nearest, sort_order) VALUES
   (1, 1, 5, 1, 1), (1, 2, 8, 0, 2), (2, 4, NULL, 0, 1), (2, 3, NULL, 1, 2);
@@ -550,6 +552,41 @@ func TestLoadCatalogWithoutLocation(t *testing.T) {
 	}
 	if len(c.shrines) != 2 || c.shrines[1].Location != nil {
 		t.Errorf("神社は読め、緯度・経度はなし: %+v", c.shrines)
+	}
+}
+
+// 神社の創建を読む。西暦がない神社（神代など）は Year が nil（#102）
+func TestLoadCatalogFounded(t *testing.T) {
+	db := openTestDB(t)
+	c, err := loadCatalog(context.Background(), db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range c.shrines {
+		f := s.Founded
+		switch {
+		case f == nil:
+			t.Errorf("%s の創建がない", s.ID)
+		case f.Label == "神代" && f.Year != nil:
+			t.Errorf("神代なのに西暦がある: %d", *f.Year)
+		case f.Label != "神代" && (f.Year == nil || *f.Year != 1603 || f.Note == ""):
+			t.Errorf("創建: %+v", f)
+		}
+	}
+}
+
+// 管理画面で創建の列を足す前の DB でも、創建なしで読める（#102）
+func TestLoadCatalogWithoutFounded(t *testing.T) {
+	db := openTestDB(t)
+	if _, err := db.Exec("ALTER TABLE shrines DROP COLUMN founded_year, DROP COLUMN founded_label, DROP COLUMN founded_note"); err != nil {
+		t.Fatal(err)
+	}
+	c, err := loadCatalog(context.Background(), db)
+	if err != nil {
+		t.Fatalf("創建の列がなくても読める: %v", err)
+	}
+	if len(c.shrines) != 2 || c.shrines[0].Founded != nil {
+		t.Errorf("神社は読め、創建はなし: %+v", c.shrines)
 	}
 }
 

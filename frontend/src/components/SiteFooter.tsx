@@ -26,6 +26,14 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     ],
   },
   {
+    title: "神様と神社を知る",
+    links: [
+      { label: "神様から探す", to: "/deities" },
+      { label: "神様年表", to: "/timeline/deities" },
+      { label: "神社年表", to: "/timeline/shrines" },
+    ],
+  },
+  {
     title: "神社めし呑みについて",
     links: [
       { label: "このサイトについて", to: "/about" },
@@ -40,6 +48,8 @@ const SP_LINKS: FooterLink[] = [
   { label: "悩みから探す", to: "/shrines" },
   { label: "エリアから探す", to: "/areas" },
   { label: "神様から探す", to: "/deities" },
+  { label: "神様年表", to: "/timeline/deities" },
+  { label: "神社年表", to: "/timeline/shrines" },
   { label: "このサイトについて", to: "/about" },
   { label: "Instagram", to: INSTAGRAM_URL },
 ];

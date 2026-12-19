@@ -179,6 +179,14 @@ button {
   padding: 12px 22px;
   font-weight: 700;
 }
+/* タブレットなど、メニューが1行に入りきらない幅 */
+@media (max-width: 959px) {
+  .gnav a {
+    padding-inline: 9px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
 .gnav a:hover,
 .gnav a[aria-current="page"] {
   color: var(--shu);
