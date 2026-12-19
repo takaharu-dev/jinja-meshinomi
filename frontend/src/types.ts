@@ -175,7 +175,7 @@ export type DeityDetail = {
 };
 
 // ---------- 神社年表（backend/timeline.go） ----------
-/** year は並べるための西暦（紀元前はマイナス）。神代・有史以前の神社にはない */
+/** year は並べるための西暦（紀元前はマイナス）。神代・有史以前・不詳の神社にはない */
 export type TimelineShrine = RelatedShrine & { year?: number; label: string; note?: string };
 
 // ---------- 駅（backend/stations.go） ----------

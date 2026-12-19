@@ -14,7 +14,7 @@ export type HistoryEvent = {
 export type Era = { id: string; title: string; note?: string; from: number };
 
 export const ERAS: readonly Era[] = [
-  { id: "origin", title: "神代・有史以前", from: -Infinity, note: "始まりの年が分からないほど古い神社です。" },
+  { id: "origin", title: "神代・創建年不詳", from: -Infinity, note: "神話の時代に始まったと伝わる神社と、創建の年が分からない神社です。" },
   {
     id: "legend",
     title: "伝承の時代（〜古墳時代）",
