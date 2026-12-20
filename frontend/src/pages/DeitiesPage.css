@@ -34,6 +34,8 @@ a.dcard:hover {
   aspect-ratio: 4 / 3;
   height: auto;
   border-radius: 0;
+  /* 正方形の画像を 4:3 に切り取るとき、頭や顔が切れないよう上から見せる */
+  object-position: top;
 }
 .dcard__body {
   display: flex;
