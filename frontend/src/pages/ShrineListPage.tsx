@@ -5,6 +5,7 @@ import ShrineRow from "../components/list/ShrineRow";
 import { usePageMeta } from "../pageMeta";
 import { shrineListDescription } from "../descriptions";
 import { shrineListHref, worryHref } from "../paths";
+import { MORE_PARAM, PAGE_SIZE } from "../listLimit";
 import { breadcrumbJsonLd } from "../structuredData";
 import "./ShrineListPage.css";
 
@@ -67,7 +68,8 @@ export default function ShrineListPage() {
   // 今の条件（URL のパスで決まる悩み・エリアも含めて、クエリの形にする）
   const current = () => {
     const p = new URLSearchParams(location.search);
-    ["worry", "area", "pref", "city"].forEach((k) => p.delete(k));
+    // 条件を変えたら、出す件数は最初に戻す
+    ["worry", "area", "pref", "city", MORE_PARAM].forEach((k) => p.delete(k));
     if (worry) p.set("worry", worry.slug);
     if (area) p.set("area", area.slug);
     // エリアのページでも都道府県を持たせる（エリアを外したら /{都道府県} に戻るように。エリアがあれば URL には出ない）
@@ -103,6 +105,12 @@ export default function ShrineListPage() {
     update((p) => {
       ["worry", "area", "pref", "station", "k", "q"].forEach((k) => p.delete(k));
     });
+
+  // もっと見る：今の URL のまま、出す件数だけ増やす
+  const rest = data.total - data.items.length;
+  const more = new URLSearchParams(location.search);
+  more.set(MORE_PARAM, String(data.items.length + PAGE_SIZE));
+  const loadingMore = navigation.state === "loading" && navigation.location.search === `?${more}`;
 
   const f = data.filters;
   const selected = [
@@ -176,6 +184,20 @@ export default function ShrineListPage() {
         {data.items.map((s) => (
           <ShrineRow key={s.id} shrine={s} />
         ))}
+        {rest > 0 && (
+          <div className="lmore">
+            <Link
+              to={`${location.pathname}?${more}`}
+              replace
+              preventScrollReset
+              rel="nofollow"
+              className="btn btn--ghost"
+              aria-disabled={loadingMore || undefined}
+            >
+              {loadingMore ? "読み込み中…" : `もっと見る（残り${rest}件）`}
+            </Link>
+          </div>
+        )}
         {data.total === 0 && (
           <p className="empty">この条件に合う神社はまだありません。条件を1つ外してみてください。</p>
         )}

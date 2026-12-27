@@ -199,6 +199,14 @@
   color: var(--ink);
 }
 
+.lmore {
+  margin-top: 24px;
+  text-align: center;
+}
+.lmore .btn {
+  min-width: 240px;
+}
+
 .empty {
   margin: 16px 0 0;
   padding: 24px;

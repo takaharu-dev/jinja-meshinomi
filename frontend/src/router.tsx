@@ -12,6 +12,7 @@ import {
 import { fetchAreas, fetchDeities, fetchDeity, fetchFeature, fetchFeatures, fetchLog, fetchLogs, fetchStations, fetchShrine, fetchShrines, fetchShrineTimeline, fetchTop, NotFoundError } from "./api";
 import { loadSaved } from "./saved";
 import { shrineHref, shrineListHref } from "./paths";
+import { listLimit, MORE_PARAM } from "./listLimit";
 import { parseAnswers, pickShrines, shindanRegions } from "./shindan";
 import type { ShrineItem, ShrineListResponse } from "./types";
 import SiteHeader from "./components/SiteHeader";
@@ -50,6 +51,17 @@ async function load<T>(p: Promise<T>): Promise<T> {
 
 export const topLoader = ({ request }: LoaderFunctionArgs) => load(fetchTop(request.signal));
 
+/** 一覧の神社を、出す件数（URL の n。src/listLimit.ts）だけ取る */
+async function fetchList(q: URLSearchParams, signal: AbortSignal): Promise<ShrineListResponse> {
+  const limit = listLimit(q);
+  const params = new URLSearchParams(q);
+  params.delete(MORE_PARAM);
+  params.set("limit", String(limit));
+  const d = await load(fetchShrines(params.toString(), signal));
+  // limit を知らない古い backend は全部返すので、ここでも切る（frontend が先にデプロイ・書き出しされても軽くなるように）
+  return { ...d, items: d.items.slice(0, limit) };
+}
+
 /** 一覧のデータで分かるエリアの URL（/{都道府県}/{市区町村}） */
 const areaPathIn = (d: ShrineListResponse) => (slug: string) => d.filters.area.find((o) => o.slug === slug)?.path;
 
@@ -59,7 +71,7 @@ const areaPathIn = (d: ShrineListResponse) => (slug: string) => d.filters.area.f
  */
 export const shrineListLoader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
-  const d = await load(fetchShrines(url.searchParams.toString(), request.signal));
+  const d = await fetchList(url.searchParams, request.signal);
   const params = new URLSearchParams(url.searchParams);
   // 知らない都道府県（backend が無視したもの）は、都道府県のページへ移さない（#82）
   if (params.has("pref") && d.prefecture?.slug !== params.get("pref")) params.delete("pref");
@@ -73,7 +85,7 @@ export const worryListLoader = async ({ request, params }: LoaderFunctionArgs) =
   const q = new URLSearchParams(new URL(request.url).searchParams);
   q.delete("worry");
   q.set("worry", params.slug ?? "");
-  const d = await load(fetchShrines(q.toString(), request.signal));
+  const d = await fetchList(q, request.signal);
   // 存在しない悩み（backend は知らない値を無視するので、選ばれていない）は 404
   if (!d.filters.worry.some((o) => o.selected && o.slug === params.slug)) throw data("Not Found", { status: 404 });
   return d;
@@ -85,7 +97,7 @@ export const areaListLoader = async ({ request, params }: LoaderFunctionArgs) =>
   ["area", "pref", "city"].forEach((k) => q.delete(k));
   q.set("pref", params.pref ?? "");
   q.set("city", params.city ?? "");
-  const d = await load(fetchShrines(q.toString(), request.signal));
+  const d = await fetchList(q, request.signal);
   const path = `/${params.pref}/${params.city}`;
   if (!d.filters.area.some((o) => o.selected && o.path && decodeURI(o.path) === decodeURI(path))) {
     throw data("Not Found", { status: 404 });
@@ -98,7 +110,7 @@ export const prefListLoader = async ({ request, params }: LoaderFunctionArgs) =>
   const q = new URLSearchParams(new URL(request.url).searchParams);
   ["area", "pref", "city"].forEach((k) => q.delete(k));
   q.set("pref", params.pref ?? "");
-  const d = await load(fetchShrines(q.toString(), request.signal));
+  const d = await fetchList(q, request.signal);
   // 知らない都道府県（backend は無視するので返ってこない）は 404
   if (d.prefecture?.slug !== params.pref || d.filters.area.some((o) => o.selected)) throw data("Not Found", { status: 404 });
   return d;

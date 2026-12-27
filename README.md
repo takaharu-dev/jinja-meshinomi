@@ -28,7 +28,7 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 | --- | --- | --- |
 | GET | `/api/health` | 死活確認。`db` は DB の状態（`off`：設定なし / `ok` / `error`） |
 | GET | `/api/top` | TOPページ用データ（悩み・人気の神社・特集・都道府県ごとのエリア・参拝記録） |
-| GET | `/api/shrines` | 神社一覧。`worry` / `area` / `pref`（都道府県。`city` も付ければ市区町村）/ `k`（複数可）/ `q` / `station` / `sort=new\|popular\|near` / `id`（複数可）で絞り込み・並び替え。各チップを押したときの件数も返す |
+| GET | `/api/shrines` | 神社一覧。`worry` / `area` / `pref`（都道府県。`city` も付ければ市区町村）/ `k`（複数可）/ `q` / `station` / `sort=new\|popular\|near` / `id`（複数可）で絞り込み・並び替え。`limit` で返す件数を減らせる（`total` は全部の件数のまま）。各チップを押したときの件数も返す |
 | GET | `/api/areas` | 都道府県ごとのエリア（市区町村）と、都道府県・エリアごとの神社の件数 |
 | GET | `/api/stations` | 最寄り駅（エリアごと）と、駅ごとの神社の件数 |
 | GET | `/api/deities` | 祭神の一覧（祀っている公開中の神社の多い順、件数つき）。slug のない祭神は出さない |
@@ -46,7 +46,7 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 | パス | 内容 |
 | --- | --- |
 | `/` | TOP |
-| `/shrines` | 一覧（絞り込み条件は URL のクエリで持つ。例：`/shrines?worry=career&area=minato`） |
+| `/shrines` | 一覧。最初は20件で、「もっと見る」で増やした件数は `n` に持つ（絞り込み条件は URL のクエリで持つ。例：`/shrines?worry=career&area=minato`） |
 | `/shrines/:id` | 詳細（例：`/shrines/atago`） |
 | `/areas` | エリアから探す |
 | `/stations` | 駅から探す |
@@ -83,7 +83,8 @@ cd backend && TEST_DB_DSN='root@tcp(127.0.0.1:3306)/' go test ./...
 接続情報は環境変数で渡します。`DB_HOST` が空なら DB は使わず、`backend/data.go` などに書いた値を返します（ローカル開発・テストはこのまま動きます）。
 
 - DB を使うときは、公開中（`is_published`）のデータをまとめて読み、1分ごとに読み直します（`backend/catalog.go`）。管理画面で直した内容は、長くても1分で API に出ます
-- API の正常な返事は Vercel の CDN に60秒キャッシュさせます（`Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=600`）。読み直しと合わせて、管理画面の変更はだいたい1〜2分で出ます。エラーと `/api/health` はキャッシュさせません
+- API の正常な返事は Vercel の CDN に60秒キャッシュさせます（`Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=86400`）。60秒を過ぎても1日までは古い返事をすぐ返し、裏で取り直します。管理画面の変更は、1〜2分たってから最初に開いたときはまだ古いことがあり、もう一度開くと出ます。エラーと `/api/health` はキャッシュさせません
+- backend の関数は東京（`hnd1`）で動かします（`backend/vercel.json`）。初期設定のアメリカだと、DB の読み直しに数秒かかります
 - フロントの `/assets/` 配下（ファイル名にハッシュが入る JS・CSS）は、ブラウザに1年キャッシュさせます（`frontend/vercel.json`）
 - DB に一度もつながらないうちは、仮のデータを出さないよう `/api/*` は 503 を返します。一度読めたあとに DB が落ちたときは、最後に読めたデータを返し続けます
 - 神社の悩みは、管理画面で「メイン」にした1つを使います（悩みが複数あっても絞り込みはメインだけ）

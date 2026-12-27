@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -16,6 +17,7 @@ import (
 //	q=<text>      キーワード（空白区切り・すべて含むもの）
 //	sort=new|popular|near
 //	station=<駅名> 最寄り駅（例：神谷町駅）
+//	limit=<件数>   items に入れる件数（total は全部の件数のまま）。なければ全部
 //	id=<id>       神社ID（複数可・保存リスト用。指定するとその神社だけに絞る）
 
 type ShrineItem struct {
@@ -78,6 +80,7 @@ type listQuery struct {
 	sort     string
 	byID     bool     // id が指定されたか（存在しない ID だけでも 0 件にするため）
 	ids      []string // 存在する神社の ID だけ
+	limit    int      // items に入れる件数。0 なら全部
 }
 
 // 保存リストで一度に指定できる ID の上限
@@ -123,6 +126,9 @@ func parseListQuery(v url.Values) listQuery {
 		q.sort = s
 	default:
 		q.sort = sortNew
+	}
+	if n, err := strconv.Atoi(v.Get("limit")); err == nil && n > 0 {
+		q.limit = n
 	}
 	return q
 }
@@ -222,6 +228,10 @@ func buildShrineList(q listQuery) ShrineListResponse {
 		slices.SortStableFunc(matched, func(a, b Shrine) int { return walk(a) - walk(b) })
 	}
 
+	total := len(matched)
+	if q.limit > 0 {
+		matched = matched[:min(q.limit, total)]
+	}
 	items := make([]ShrineItem, 0, len(matched))
 	for _, s := range matched {
 		items = append(items, s.item())
@@ -281,7 +291,7 @@ func buildShrineList(q listQuery) ShrineListResponse {
 
 	return ShrineListResponse{
 		Prefecture: pref,
-		Total:      len(items),
+		Total:      total,
 		Items:      items,
 		Filters:    f,
 		Q:          strings.Join(q.terms, " "),
