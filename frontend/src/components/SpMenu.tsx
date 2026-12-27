@@ -4,7 +4,6 @@ import { INSTAGRAM_URL } from "../constants";
 import { searchPath } from "../search";
 
 const LINKS = [
-  { label: "神社診断", to: "/shindan" },
   { label: "悩みから探す", to: "/shrines" },
   { label: "エリアから探す", to: "/areas" },
   { label: "駅から探す", to: "/stations" },

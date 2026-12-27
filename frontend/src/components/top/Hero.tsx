@@ -36,13 +36,6 @@ export default function Hero({ worries }: { worries: Option[] }) {
             </Link>
           ))}
         </nav>
-        <Link to="/shindan" className="tb-shindan">
-          <span>
-            <b>どこに行くか迷ったら</b>
-            3つの質問で、いまのモヤモヤに合う神社を選びます
-          </span>
-          <em>神社診断をはじめる ›</em>
-        </Link>
       </div>
     </section>
   );
