@@ -11,8 +11,10 @@ export type PageMeta = {
   description?: string;
   /** 詳細ページ（神社・特集・参拝記録）は article、それ以外は website */
   type?: "website" | "article";
-  /** 検索結果に出さない（保存リスト・404） */
+  /** 検索結果に出さない（保存リスト・神社診断・404） */
   noindex?: boolean;
+  /** noindex のとき、ページ内のリンクもたどらせない（神社診断） */
+  nofollow?: boolean;
   /** 構造化データ（JSON-LD）。作り方は src/structuredData.ts。noindex のページでは出さない */
   jsonLd?: object[];
   /**
@@ -62,7 +64,7 @@ export function pageHeadTags(meta: PageMeta, pathname: string): HeadTag[] {
     { tag: "title", value: title },
     { tag: "meta", attr: "name", key: "description", value: description },
   ];
-  if (meta.noindex) tags.push({ tag: "meta", attr: "name", key: "robots", value: "noindex" });
+  if (meta.noindex) tags.push({ tag: "meta", attr: "name", key: "robots", value: meta.nofollow ? "noindex, nofollow" : "noindex" });
   if (url) tags.push({ tag: "link", key: "canonical", value: url });
   tags.push(
     { tag: "meta", attr: "property", key: "og:title", value: title },

@@ -43,7 +43,6 @@ func TestSitemap(t *testing.T) {
 		"https://jinja-meshinomi.com/deities/ooyamakuinokami",
 		"https://jinja-meshinomi.com/timeline/deities",
 		"https://jinja-meshinomi.com/timeline/shrines",
-		"https://jinja-meshinomi.com/shindan",
 		"https://jinja-meshinomi.com/features",
 		"https://jinja-meshinomi.com/logs",
 		"https://jinja-meshinomi.com/about",

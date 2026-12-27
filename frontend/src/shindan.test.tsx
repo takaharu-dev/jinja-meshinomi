@@ -114,7 +114,6 @@ describe("/shindan", () => {
     expect(page.status).toBe(200);
     expect(page.html).toContain("いちばんモヤモヤしていることは？");
     expect(page.html).toContain('href="/shindan?worry=career"');
-    expect(page.head).toContain('<link rel="canonical" href="https://jinja-meshinomi.com/shindan" />');
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -126,9 +125,17 @@ describe("/shindan", () => {
 
   it("全部答えると神社を出し、足りなければそのことを書く", async () => {
     stub();
-    const { html, head } = await render("/shindan?worry=career&region=kanto&pref=tokyo", ORIGIN);
+    const { html } = await render("/shindan?worry=career&region=kanto&pref=tokyo", ORIGIN);
     expect(html).toContain('href="/tokyo/city/atago"');
     expect(html).toContain("こんな日に行きたい神社");
-    expect(head).toContain('<link rel="canonical" href="https://jinja-meshinomi.com/shindan" />');
+  });
+
+  it("検索結果には出さない（最初の画面も結果も noindex, nofollow）", async () => {
+    stub();
+    for (const url of ["/shindan", "/shindan?worry=career&region=kanto&pref=tokyo"]) {
+      const { head } = await render(url, ORIGIN);
+      expect(head).toContain('<meta name="robots" content="noindex, nofollow" />');
+      expect(head).not.toContain('rel="canonical"');
+    }
   });
 });

@@ -1,12 +1,11 @@
 import { useEffect, useRef } from "react";
 import { Link, useLoaderData } from "react-router";
 import ShrineRow from "../components/list/ShrineRow";
-import { INSTAGRAM_URL, SITE_NAME } from "../constants";
+import { INSTAGRAM_URL } from "../constants";
 import { LEADS } from "../descriptions";
 import { usePageMeta } from "../pageMeta";
 import { worryHref } from "../paths";
 import { ANYWHERE, shindanHref, WORRY_CHOICES, type Answers, type Picks, type Region, type WorryChoice } from "../shindan";
-import { breadcrumbJsonLd } from "../structuredData";
 import "./ShrineListPage.css";
 import "./ShindanPage.css";
 
@@ -17,16 +16,8 @@ export type ShindanData = { regions: Region[]; answers: Answers; picks: Picks | 
 
 export default function ShindanPage() {
   const { regions, answers, picks } = useLoaderData() as ShindanData;
-  usePageMeta({
-    title: TITLE,
-    description: LEADS.shindan,
-    jsonLd: [
-      breadcrumbJsonLd([
-        { name: SITE_NAME, path: "/" },
-        { name: TITLE, path: "/shindan" },
-      ]),
-    ],
-  });
+  // Instagram から来た人のためのページなので、検索結果には出さない
+  usePageMeta({ title: TITLE, description: LEADS.shindan, noindex: true, nofollow: true });
 
   // 質問が切り替わったら、次の見出しへフォーカスを移す（押したリンクが消えて、読み上げの位置が分からなくなるため）
   const step = picks ? `result-${picks.page}` : !answers.worry ? "worry" : answers.region === undefined ? "region" : "pref";
@@ -125,8 +116,7 @@ function Question({
 function Choice({ to, icon, children }: { to: string; icon?: string; children: React.ReactNode }) {
   return (
     <li>
-      {/* 答えの組み合わせごとの URL は、検索エンジンにたどらせない（canonical は /shindan） */}
-      <Link to={to} rel="nofollow" className="shindan__choice">
+      <Link to={to} className="shindan__choice">
         {icon && <i aria-hidden="true">{icon}</i>}
         <span>{children}</span>
       </Link>
@@ -177,7 +167,7 @@ function Result({
       </div>
       <div className="shindan__actions">
         {picks.pages > 1 && (
-          <Link to={next} rel="nofollow" className="btn">
+          <Link to={next} className="btn">
             別の神社も見る
           </Link>
         )}
