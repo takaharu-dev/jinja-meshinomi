@@ -109,7 +109,7 @@ describe("書き出した /shrines を /shrines?k=sake で開いたとき", () =
   it("埋め込みデータ（8件）を使わず、API から取り直す（4件）", async () => {
     const { fetch, loaderData } = await open("/shrines?k=sake");
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch.mock.calls[0][0]).toBe("/api/shrines?k=sake");
+    expect(fetch.mock.calls[0][0]).toBe("/api/shrines?k=sake&limit=20");
     expect(loaderData).toContainEqual(career);
     expect(loaderData).not.toContainEqual(all);
   });

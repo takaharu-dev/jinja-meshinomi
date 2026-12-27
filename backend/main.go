@@ -111,9 +111,10 @@ func spaHandler(root fs.FS) http.Handler {
 
 // apiCacheControl は API の正常な返事に付けるキャッシュの指定。
 // ブラウザには毎回確かめさせ（max-age=0）、Vercel の CDN に60秒キャッシュさせる。
-// 60秒を過ぎても10分までは古い返事をすぐ返し、裏で取り直す（stale-while-revalidate）。
-// 管理画面で直した内容は、カタログの読み直し（catalogTTL）と合わせてだいたい1〜2分で反映される。
-const apiCacheControl = "public, max-age=0, s-maxage=60, stale-while-revalidate=600"
+// 60秒を過ぎても1日までは古い返事をすぐ返し、裏で取り直す（stale-while-revalidate）。
+// アクセスが少ないと10分では切れてしまい、DB の読み直しをそのまま待たせることになるため、長くしている（#110）。
+// 管理画面で直した内容は、1〜2分たってから最初に開いた人にはまだ古いまま出ることがあり、その次から新しくなる。
+const apiCacheControl = "public, max-age=0, s-maxage=60, stale-while-revalidate=86400"
 
 // writeJSON は JSON を返す。200 のときだけ apiCacheControl を付ける（エラーはキャッシュさせない）。
 // 先に Cache-Control を決めてあれば（/api/health など）、それを優先する。

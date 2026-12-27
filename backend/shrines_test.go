@@ -182,3 +182,22 @@ func TestShrinesByID(t *testing.T) {
 		t.Errorf("unknown id only: total = %d, want 0", got.Total)
 	}
 }
+
+func TestShrinesLimit(t *testing.T) {
+	all := buildShrineList(parseListQuery(url.Values{}))
+	if len(all.Items) != len(shrines) || all.Total != len(shrines) {
+		t.Fatalf("limit なし: items = %d, total = %d, want %d", len(all.Items), all.Total, len(shrines))
+	}
+	got := buildShrineList(parseListQuery(url.Values{"limit": {"2"}}))
+	if len(got.Items) != 2 || got.Total != all.Total {
+		t.Errorf("limit=2: items = %d, total = %d, want 2, %d", len(got.Items), got.Total, all.Total)
+	}
+	if got.Items[0].ID != all.Items[0].ID || got.Items[1].ID != all.Items[1].ID {
+		t.Error("limit=2: 先頭の2件ではない")
+	}
+	for _, v := range []string{"0", "-1", "abc", "1.5", "9999"} {
+		if n := len(buildShrineList(parseListQuery(url.Values{"limit": {v}})).Items); n != all.Total {
+			t.Errorf("limit=%s: items = %d, want %d", v, n, all.Total)
+		}
+	}
+}
