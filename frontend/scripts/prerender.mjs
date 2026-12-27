@@ -18,8 +18,9 @@ import { fileURLToPath } from "node:url";
 import { injectPage, outputFile, pathsFromSitemap } from "./prerender-lib.mjs";
 
 const API_URL = (process.env.PRERENDER_API_URL ?? "https://backend-five-navy-16.vercel.app").replace(/\/$/, "");
-// sitemap には載せていないが、HTML は書き出しておくページ
-const EXTRA_PATHS = ["/contact", "/privacy"];
+// sitemap に載っていなくても、HTML は書き出しておくページ
+// （/shindan は sitemap にも載せるが、載せる前の backend のデータでビルドしても 404 にならないようにする。#108）
+const EXTRA_PATHS = ["/contact", "/privacy", "/shindan"];
 // 404.html を描画するときの URL（どのルートにも当てはまらないもの）
 const NOT_FOUND_PATH = "/__not-found__";
 
