@@ -54,6 +54,7 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 | `/deities/:slug` | その神様を祀る神社（例：`/deities/sugawaranomichizanekou`） |
 | `/timeline/deities` | 神様年表（神話の流れと、神様として祀られた人。内容は `frontend/src/timeline/deityTimeline.ts`） |
 | `/timeline/shrines` | 神社年表（神社の創建と、神社の歴史。創建は管理画面の「創建」、歴史の出来事は `frontend/src/timeline/shrineHistory.ts`） |
+| `/shindan` | 神社診断。3つの質問（悩み → 地方 → 都道府県）に答えると神社を3社出す。答えはクエリで持つ（例：`/shindan?worry=career&region=kanto&pref=tokyo`）。質問と選び方は `frontend/src/shindan.ts`。Instagram から来た人専用で、サイト内からはリンクしない。検索結果にも出さない（noindex, nofollow・sitemap に載せない） |
 | `/features` | 特集の一覧 |
 | `/features/:id` | 特集の記事（例：`/features/career`） |
 | `/logs` | 参拝記録の一覧 |
@@ -109,7 +110,7 @@ curl localhost:8080/api/health   # {"db":"ok", ...}
 
 ## ページの書き出し（プリレンダリング）
 
-`npm run build` の最後に `frontend/scripts/prerender.mjs` が動き、API の `sitemap.xml` にある URL（＋ /contact・/privacy）を HTML に書き出します（`dist/shrines/atago/index.html` など）。初期 HTML に本文が入るので、JavaScript を実行しない検索エンジンでも内容が読めます。ブラウザではその HTML を引き継いで（hydrate）今までどおり動きます。
+`npm run build` の最後に `frontend/scripts/prerender.mjs` が動き、API の `sitemap.xml` にある URL（＋ /contact・/privacy・/shindan）を HTML に書き出します（`dist/shrines/atago/index.html` など）。初期 HTML に本文が入るので、JavaScript を実行しない検索エンジンでも内容が読めます。ブラウザではその HTML を引き継いで（hydrate）今までどおり動きます。
 
 - データは本番の API（`PRERENDER_API_URL` で変更可）から取得します。backend のデプロイは待たず、その時点で本番に出ている backend のデータで書き出します
 - 書き出していないページ（保存リスト・クエリ付きの一覧・ビルド後に増えたページ）は `dist/spa.html` を返し、ブラウザで描画します

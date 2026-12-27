@@ -12,6 +12,7 @@ import {
 import { fetchAreas, fetchDeities, fetchDeity, fetchFeature, fetchFeatures, fetchLog, fetchLogs, fetchStations, fetchShrine, fetchShrines, fetchShrineTimeline, fetchTop, NotFoundError } from "./api";
 import { loadSaved } from "./saved";
 import { shrineHref, shrineListHref } from "./paths";
+import { parseAnswers, pickShrines, shindanRegions } from "./shindan";
 import type { ShrineItem, ShrineListResponse } from "./types";
 import SiteHeader from "./components/SiteHeader";
 import SiteFooter from "./components/SiteFooter";
@@ -32,6 +33,7 @@ import LogsPage from "./pages/LogsPage";
 import LogPage from "./pages/LogPage";
 import AboutPage from "./pages/AboutPage";
 import ContactPage from "./pages/ContactPage";
+import ShindanPage, { type ShindanData } from "./pages/ShindanPage";
 import PrivacyPage from "./pages/PrivacyPage";
 
 // ---------- loader ----------
@@ -145,6 +147,21 @@ export const logsLoader = ({ request }: LoaderFunctionArgs) => load(fetchLogs(re
 
 export const logLoader = ({ request, params }: LoaderFunctionArgs) => load(fetchLog(params.id ?? "", request.signal));
 
+/** 神社診断：答えは URL のクエリに持つ。全部答えたら、選んだ悩みと近い悩みの神社を取って選ぶ。#108 */
+export const shindanLoader = async ({ request }: LoaderFunctionArgs): Promise<ShindanData> => {
+  const params = new URL(request.url).searchParams;
+  const regions = shindanRegions(await load(fetchAreas(request.signal)));
+  const answers = parseAnswers(params, regions);
+  const { worry, region, pref } = answers;
+  if (!worry || region === undefined || pref === undefined) return { regions, answers, picks: null };
+  const slugs = [worry.slug, ...worry.related];
+  const lists = await Promise.all(
+    slugs.map((slug) => load(fetchShrines(new URLSearchParams({ worry: slug, sort: "popular" }).toString(), request.signal))),
+  );
+  const byWorry = Object.fromEntries(slugs.map((slug, i) => [slug, lists[i].items]));
+  return { regions, answers, picks: pickShrines({ worry, region, pref }, byWorry, Number(params.get("page") ?? 1)) };
+};
+
 /** 保存リスト：ブラウザに保存した ID で取得し、最近保存した順に並べる */
 export const savedLoader = async ({ request }: LoaderFunctionArgs): Promise<ShrineItem[]> => {
   const ids = loadSaved();
@@ -213,6 +230,7 @@ export const routes: RouteObject[] = [
           { path: "features/:id", element: <FeaturePage />, loader: featureLoader, hydrateFallbackElement: loading },
           { path: "logs", element: <LogsPage />, loader: logsLoader, hydrateFallbackElement: loading },
           { path: "logs/:id", element: <LogPage />, loader: logLoader, hydrateFallbackElement: loading },
+          { path: "shindan", element: <ShindanPage />, loader: shindanLoader, hydrateFallbackElement: loading },
           { path: "about", element: <AboutPage /> },
           { path: "contact", element: <ContactPage /> },
           { path: "privacy", element: <PrivacyPage /> },
