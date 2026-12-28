@@ -435,6 +435,49 @@ describe("render", () => {
     expect(page.html).toContain("（CC BY-SA 4.0）");
   });
 
+  const urakasumi = {
+    name: "浦霞", brewery: "佐浦", place: "宮城県塩竈市", description: [],
+    image: { url: "https://img.example/u.webp", alt: "浦霞の蔵元、佐浦", credit: "Suikotei", license: "CC BY 4.0", sourceUrl: "https://commons.wikimedia.org/wiki/File:Saura.jpg" },
+    shrine: { id: "shiogama-jinja", path: "/miyagi/shiogama/shiogama-jinja", name: "鹽竈神社", note: "御神酒の蔵元。" },
+  };
+
+  it("神社のページに産地の地酒を出す。ゆかりの神社なら「この神社とのつながり」、ほかの神社ならリンク", async () => {
+    const detail = (id: string) => ({
+      id, path: `/miyagi/shiogama/${id}`, prefecture: { slug: "miyagi", label: "宮城県" }, name: "神社", kana: "",
+      worry: { slug: "career", label: "仕事・出世" }, area: { slug: "shiogama", label: "塩竈市" },
+      tags: [], catch: "", stations: "", address: "", mainPhoto: "", thumbs: [], images: [], days: [],
+      info: [], shops: [], sake: [], localSakes: [urakasumi], related: [], instagramUrl: "",
+    });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(detail("shiogama-jinja")), { status: 200 })));
+    let page = await render("/miyagi/shiogama/shiogama-jinja", ORIGIN);
+    expect(page.html).toContain('id="d-sake"');
+    expect(page.html).toContain("宮城県塩竈市の地酒");
+    expect(page.html).toContain("この神社とのつながり：御神酒の蔵元。");
+    expect(page.html).toContain("（CC BY 4.0）");
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(detail("other")), { status: 200 })));
+    page = await render("/miyagi/shiogama/other", ORIGIN);
+    expect(page.html).toContain('href="/miyagi/shiogama/shiogama-jinja"');
+    expect(page.html).toContain("（御神酒の蔵元）");
+  });
+
+  it("都道府県のページに地酒を出す。登録がなければ欄ごと出さない", async () => {
+    const list = (sakes?: unknown[]) => ({
+      prefecture: { slug: "miyagi", label: "宮城県", path: "/miyagi" }, total: 0, items: [],
+      filters: { worry: [], prefecture: [{ slug: "miyagi", label: "宮城県", count: 0, selected: true }], area: [], kodawari: [] },
+      q: "", station: "", sort: "new", sakes,
+    });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(list([urakasumi])), { status: 200 })));
+    let page = await render("/miyagi", ORIGIN);
+    expect(page.status).toBe(200);
+    expect(page.html).toContain("宮城県の地酒");
+    expect(page.html).toContain("蔵元：");
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(list()), { status: 200 })));
+    page = await render("/miyagi", ORIGIN);
+    expect(page.html).not.toContain("の地酒</h2>");
+  });
+
   it("祭神ページは、後から足した項目のない古い API の返事でも描画できる", async () => {
     const old = { slug: "ooyamakuinokami", name: "大山咋神", items: [], others: [] };
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(old), { status: 200 })));

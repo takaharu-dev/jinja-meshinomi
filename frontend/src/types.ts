@@ -85,6 +85,8 @@ export type ShrineListResponse = {
   q: string;
   station: string;
   sort: SortKey;
+  /** その都道府県の地酒。都道府県で絞ったときだけで、登録がなければない（#112） */
+  sakes?: LocalSake[];
 };
 
 // ---------- 詳細（backend/shrine_detail.go） ----------
@@ -99,6 +101,19 @@ export type Deity = { name: string; kana?: string; slug?: string };
 
 /** 緯度・経度（世界測地系） */
 export type Location = { lat: number; lng: number };
+
+/** 産地の地酒（backend/sakes.go） */
+export type LocalSake = {
+  name: string;
+  brewery: string;
+  /** 産地（例：宮城県塩竈市） */
+  place: string;
+  description: string[];
+  /** 酒蔵などの写真。なければない */
+  image?: Photo;
+  /** ゆかりの神社と、そのつながり */
+  shrine?: { id: string; path: string; name: string; note?: string };
+};
 
 export type ShrineDetail = {
   id: string;
@@ -130,6 +145,8 @@ export type ShrineDetail = {
   info: InfoRow[];
   shops: Shop[];
   sake: InfoRow[];
+  /** 産地の地酒（この神社にゆかりのあるもの → この都道府県のもの）。古い backend は返さない（#112） */
+  localSakes?: LocalSake[];
   related: RelatedShrine[];
   /** 「リールで雰囲気を見る」の行き先（このサイトのアカウント） */
   instagramUrl: string;

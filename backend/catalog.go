@@ -53,6 +53,7 @@ type catalog struct {
 	logDefs     []logDef
 
 	deityProfiles map[string]deityProfile
+	localSakes    []localSakeDef
 }
 
 // apply は読んだデータで API の変数を置き換える（呼ぶ側でロックを取る）
@@ -69,6 +70,7 @@ func (c *catalog) apply() {
 	if deityProfiles == nil {
 		deityProfiles = map[string]deityProfile{}
 	}
+	localSakeDefs = c.localSakes
 	topData = buildTopData()
 }
 
@@ -350,10 +352,10 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 	// 写真（神社・参拝記録・祭神）。photoable_type は管理画面の morph map の短い名前。
 	// 出典の列（credit・license・source_url）と幅・高さの列（width・height）は後から足したので、
 	// まだない DB ではそれなしで読む
-	photosBy := map[string]map[int64][]Photo{"shrine": {}, "visit_log": {}, "deity": {}}
+	photosBy := map[string]map[int64][]Photo{"shrine": {}, "visit_log": {}, "deity": {}, "sake": {}}
 	const photoQuery = `
 		SELECT photoable_type, photoable_id, path, COALESCE(caption, ''), %s, %s FROM photos
-		WHERE photoable_type IN ('shrine', 'visit_log', 'deity')
+		WHERE photoable_type IN ('shrine', 'visit_log', 'deity', 'sake')
 		ORDER BY sort_order, id`
 	const creditCols, sizeCols = "COALESCE(credit, ''), COALESCE(license, ''), COALESCE(source_url, '')", "COALESCE(width, 0), COALESCE(height, 0)"
 	photoRows, err := db.QueryContext(ctx, fmt.Sprintf(photoQuery, creditCols, sizeCols))
@@ -403,6 +405,12 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 		if len(s.Photos) > 0 && s.Photos[0].Alt != s.Name {
 			s.MainPhoto = s.Photos[0].Alt
 		}
+	}
+
+	// 産地の地酒
+	c.localSakes, err = loadLocalSakes(ctx, db, photosBy["sake"], shrineSlugs)
+	if err != nil {
+		return nil, fmt.Errorf("sakes: %w", err)
 	}
 
 	// 特集（並び順の先頭が TOP のメイン特集）

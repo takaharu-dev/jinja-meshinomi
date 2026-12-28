@@ -62,6 +62,8 @@ type ShrineListResponse struct {
 	Q          string       `json:"q"`
 	Station    string       `json:"station"`
 	Sort       string       `json:"sort"`
+	// その都道府県の地酒（都道府県で絞ったときだけ。登録がなければ省く）。#112
+	Sakes []LocalSake `json:"sakes,omitempty"`
 }
 
 const (
@@ -289,6 +291,11 @@ func buildShrineList(q listQuery) ShrineListResponse {
 		pref = &o
 	}
 
+	var sakes []LocalSake
+	if q.pref != "" {
+		sakes = sakesOfPrefecture(q.pref)
+	}
+
 	return ShrineListResponse{
 		Prefecture: pref,
 		Total:      total,
@@ -297,6 +304,7 @@ func buildShrineList(q listQuery) ShrineListResponse {
 		Q:          strings.Join(q.terms, " "),
 		Station:    q.station,
 		Sort:       q.sort,
+		Sakes:      sakes,
 	}
 }
 

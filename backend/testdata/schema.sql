@@ -188,3 +188,15 @@ CREATE TABLE deity_worry (
   created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
   UNIQUE (deity_id, worry_id)
 );
+CREATE TABLE sakes (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  prefecture_id BIGINT UNSIGNED NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  brewery VARCHAR(255) NOT NULL,
+  municipality VARCHAR(255) NULL,
+  description TEXT NULL,
+  shrine_id BIGINT UNSIGNED NULL,
+  shrine_note VARCHAR(255) NULL,
+  created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
+  UNIQUE (prefecture_id, name)
+);
