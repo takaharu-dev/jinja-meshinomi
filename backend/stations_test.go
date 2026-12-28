@@ -30,6 +30,9 @@ func TestStations(t *testing.T) {
 	if byName["神谷町駅"] != 1 || byName["虎ノ門ヒルズ駅"] != 1 || byName["六本木駅"] != 1 {
 		t.Errorf("counts = %v", byName)
 	}
+	if got[0].Pref != "東京都" {
+		t.Errorf("都道府県 = %q", got[0].Pref)
+	}
 	if got[0].Area.Slug != "chiyoda" {
 		t.Errorf("first group = %s, want chiyoda（areas の順）", got[0].Area.Slug)
 	}

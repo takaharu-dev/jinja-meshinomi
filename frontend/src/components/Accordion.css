@@ -1,0 +1,35 @@
+.acc > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.acc > summary::-webkit-details-marker {
+  display: none;
+}
+.acc > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: -4px 4px 0 0;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+.acc[open] > summary::after {
+  margin-top: 4px;
+  transform: rotate(-135deg);
+}
+.acc > summary:hover {
+  color: var(--shu);
+}
+.acc > summary small {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--sub);
+}

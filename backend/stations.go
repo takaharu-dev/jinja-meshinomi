@@ -14,6 +14,7 @@ type StationCount struct {
 }
 
 type StationGroup struct {
+	Pref     string         `json:"pref"` // 都道府県の名前（例：東京都）
 	Area     Option         `json:"area"`
 	Stations []StationCount `json:"stations"`
 }
@@ -21,7 +22,7 @@ type StationGroup struct {
 func buildStations() []StationGroup {
 	out := []StationGroup{}
 	for _, a := range areas {
-		g := StationGroup{Area: a, Stations: []StationCount{}}
+		g := StationGroup{Pref: prefOf(a.Slug).PrefLabel, Area: a, Stations: []StationCount{}}
 		for _, s := range shrines {
 			if s.Area != a.Slug {
 				continue

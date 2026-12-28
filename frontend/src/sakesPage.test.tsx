@@ -39,7 +39,7 @@ describe("地酒の一覧（/sakes。#114）", () => {
 
   it("地方は北から並ぶ", async () => {
     const { html } = await page(prefs);
-    expect([...html.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((m) => m[1])).toEqual(["神社とゆかりのある地酒", "北海道・東北", "近畿", "中国・四国"]);
+    expect([...html.matchAll(/<h[23][^>]*>(.*?)<\/h[23]>/g)].map((m) => m[1])).toEqual(["神社とゆかりのある地酒", "地方から選ぶ", "北海道・東北", "近畿", "中国・四国"]);
   });
 
   it("すべての写真の出典が1回ずつ出る", async () => {
