@@ -52,10 +52,10 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 | `/areas` | エリアから探す（地方 > 都道府県 > 市区町村のアコーディオン） |
 | `/stations` | 駅から探す（都道府県ごとのアコーディオン。駅のある地方が2つ以上になったら、地方 > 都道府県） |
 | `/sakes` | 地酒から探す（神社とゆかりのある地酒と、地方ごとのアコーディオンに入れた地酒の一覧。そこから都道府県の一覧・ゆかりの神社へ行ける） |
-| `/deities` | 神様から探す（祭神の一覧） |
+| `/deities` | 神様から探す（よく祀られている神様と、五十音順の祭神の一覧。行 > 文字のアコーディオン。並べ方は `frontend/src/kana.ts`） |
 | `/deities/:slug` | その神様を祀る神社（例：`/deities/sugawaranomichizanekou`） |
-| `/timeline/deities` | 神様年表（神話の流れと、神様として祀られた人。内容は `frontend/src/timeline/deityTimeline.ts`） |
-| `/timeline/shrines` | 神社年表（神社の創建と、神社の歴史。創建は管理画面の「創建」、歴史の出来事は `frontend/src/timeline/shrineHistory.ts`） |
+| `/timeline/deities` | 神様年表（時代ごとのアコーディオン。神話の流れと、神様として祀られた人。内容は `frontend/src/timeline/deityTimeline.ts`） |
+| `/timeline/shrines` | 神社年表（時代ごとのアコーディオン。神社の創建と、神社の歴史。創建は管理画面の「創建」、歴史の出来事は `frontend/src/timeline/shrineHistory.ts`） |
 | `/shindan` | 神社診断。3つの質問（悩み → 地方 → 都道府県）に答えると神社を3社出す。答えはクエリで持つ（例：`/shindan?worry=career&region=kanto&pref=tokyo`）。質問と選び方は `frontend/src/shindan.ts`。Instagram から来た人専用で、サイト内からはリンクしない。検索結果にも出さない（noindex, nofollow・sitemap に載せない） |
 | `/features` | 特集の一覧 |
 | `/features/:id` | 特集の記事（例：`/features/career`） |

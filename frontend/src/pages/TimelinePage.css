@@ -23,47 +23,6 @@
   box-shadow: inset 0 -3px 0 var(--shu);
 }
 
-/* 時代の目次。年表が長いので、スクロールしても画面の上に残し、1行に収めて横に送れるようにする */
-.tltoc {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  margin-inline: calc(-1 * var(--gutter));
-  background: var(--white);
-  border-bottom: 1px solid var(--line);
-}
-.tltoc ol {
-  display: flex;
-  gap: 8px;
-  margin: 0;
-  padding: 10px var(--gutter);
-  list-style: none;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.tltoc ol::-webkit-scrollbar {
-  display: none;
-}
-.tltoc li {
-  flex: none;
-}
-.tltoc small {
-  margin-left: 6px;
-  font-size: 11px;
-  color: var(--sub);
-}
-.tltoc a {
-  display: block;
-  padding: 6px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 4px;
-  font-size: 13px;
-}
-.tltoc a:hover {
-  border-color: var(--shu);
-  color: var(--shu);
-}
-
 /* 凡例 */
 .tlkey {
   display: flex;
@@ -89,18 +48,34 @@
 }
 
 /* 時代 */
+.tleras {
+  position: relative;
+  margin-top: 16px;
+}
+.tlall {
+  display: block;
+  margin: 0 0 0 auto;
+  padding: 6px 14px;
+  border: 1px solid var(--shu);
+  border-radius: 4px;
+  background: var(--white);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--shu);
+}
+.tlall:hover {
+  background: var(--cream);
+}
+.tleras .aregions {
+  margin-top: 10px;
+}
 .tlera {
   max-width: 860px;
-  margin-top: 40px;
+  padding: 0 12px 4px;
   scroll-margin-top: 72px;
 }
-.tlera h2 {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 900;
-}
 .tlera__note {
-  margin: 6px 0 0;
+  margin: 0;
   font-size: 13px;
   color: var(--sub);
 }
@@ -158,7 +133,7 @@
 .tl__item--event .tl__when {
   color: var(--sakaki);
 }
-.tl h3 {
+.aregion .tl h3 {
   margin: 0;
   font-size: 16px;
   font-weight: 700;
@@ -276,9 +251,6 @@
     width: auto;
     padding: 0;
     text-align: left;
-  }
-  .tlera h2 {
-    font-size: 19px;
   }
   .tlshrine .tlshrine__img {
     width: 84px;
