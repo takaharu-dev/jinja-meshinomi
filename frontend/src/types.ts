@@ -199,7 +199,8 @@ export type DeityDetail = {
 export type TimelineShrine = RelatedShrine & { year?: number; label: string; note?: string };
 
 // ---------- 駅（backend/stations.go） ----------
-export type StationGroup = { area: Option; stations: { name: string; count: number }[] };
+/** pref は都道府県の名前（古い backend は返さない。#116） */
+export type StationGroup = { pref?: string; area: Option; stations: { name: string; count: number }[] };
 
 // ---------- 特集（backend/features.go） ----------
 export type FeatureDetail = Feature & {

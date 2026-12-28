@@ -17,19 +17,77 @@
   font-size: 18px;
   font-weight: 900;
 }
-.agroup h2 a {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
+/* 地方・都道府県のアコーディオン（エリア・駅・地酒）。外側は角丸のカード、中の都道府県は罫線で区切る */
+.aregions {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
 }
-.agroup h2 a span {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--sub);
+.aregion {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 8%);
 }
-.agroup h2 a:hover span {
+.aregion > summary {
+  border-radius: 8px;
   color: var(--shu);
+}
+.aregion > summary:hover {
+  background: var(--cream);
+}
+.aregion[open] {
+  border-color: var(--shu);
+}
+.aregion h2,
+.aregion h3 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-weight: 900;
+}
+.aregion > summary h2,
+.aregion > summary h3 {
+  font-size: 17px;
+}
+.aregion__body {
+  padding: 4px 12px 16px;
+}
+.aprefs {
+  padding: 0 12px 8px;
+}
+.apref {
+  border-top: 1px solid var(--line);
+}
+.apref > summary {
+  padding: 13px 0;
+}
+.apref h3 {
+  font-size: 15px;
+}
+.apref[open] > summary {
+  color: var(--shu);
+}
+.apref__body {
+  padding-bottom: 16px;
+}
+.apref__all {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 4px 0;
+  font-weight: 700;
+  color: var(--shu);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.acity + .acity {
+  margin-top: 16px;
+}
+.acity b.acity__name {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--sub);
 }
 .agrid {
   display: grid;
