@@ -1,5 +1,6 @@
 import { Link, useLoaderData, useLocation, useNavigate, useNavigation } from "react-router";
 import type { ShrineListResponse, SortKey } from "../types";
+import LocalSakes from "../components/LocalSakes";
 import FilterRow from "../components/list/FilterRow";
 import ShrineRow from "../components/list/ShrineRow";
 import { usePageMeta } from "../pageMeta";
@@ -202,6 +203,13 @@ export default function ShrineListPage() {
           <p className="empty">この条件に合う神社はまだありません。条件を1つ外してみてください。</p>
         )}
       </div>
+
+      {prefPage && data.sakes && data.sakes.length > 0 && (
+        <section className="lsake">
+          <h2 className="st">{`${prefPage.label}の地酒`}</h2>
+          <LocalSakes sakes={data.sakes} />
+        </section>
+      )}
     </div>
   );
 }

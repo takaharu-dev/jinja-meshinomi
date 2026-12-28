@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { Link, useLoaderData } from "react-router";
 import type { Deity, InfoRow, ShrineDetail } from "../types";
 import Placeholder, { HERO_SIZES } from "../components/Placeholder";
+import LocalSakes from "../components/LocalSakes";
 import PhotoCredits from "../components/PhotoCredits";
 import SaveButton from "../components/SaveButton";
 import { usePageMeta } from "../pageMeta";
@@ -144,10 +145,11 @@ function Detail({ d }: { d: ShrineDetail }) {
   const info = visibleRows(d.info);
   const shops = d.shops ?? [];
   const sake = visibleRows(d.sake ?? []);
+  const localSakes = d.localSakes ?? [];
   const shown: Record<string, boolean> = {
     "d-info": info.length > 0 || !!d.officialUrl || !!d.officialInstagramUrl,
     "d-shops": shops.length > 0,
-    "d-sake": sake.length > 0,
+    "d-sake": sake.length > 0 || localSakes.length > 0,
     "d-access": true,
     "d-reel": !!d.reelUrl,
   };
@@ -268,6 +270,7 @@ function Detail({ d }: { d: ShrineDetail }) {
             <section id="d-sake">
               <h2 className="st">地酒・御神酒</h2>
               <Table rows={sake} />
+              <LocalSakes sakes={localSakes} shrineId={d.id} />
             </section>
           )}
 

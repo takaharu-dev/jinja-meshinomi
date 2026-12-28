@@ -150,12 +150,18 @@ INSERT INTO deity_worry (deity_id, worry_id) VALUES (1, 3), (1, 1);
 INSERT INTO shrine_deity (shrine_id, deity_id, sort_order) VALUES (1, 2, 2), (1, 1, 1), (2, 3, 0);
 INSERT INTO shrine_groups (id, slug, name, sort_order) VALUES (1, 'jingu', '神宮', 2), (2, 'tokyo-jissha', '東京十社', 1);
 INSERT INTO shrine_shrine_group (shrine_id, shrine_group_id) VALUES (2, 1), (2, 2), (3, 2);
+INSERT INTO sakes (id, prefecture_id, name, brewery, municipality, description, shrine_id, shrine_note) VALUES
+  (1, 2, '月桂冠', '月桂冠', '京都市伏見区', NULL, 1, '御神酒の蔵元'),
+  (2, 1, '澤乃井', '小澤酒造', '青梅市', '一段落目\n\n二段落目', NULL, NULL),
+  (3, 1, '下書きの神社の酒', '蔵', NULL, NULL, 3, '非公開の神社');
+INSERT INTO photos (photoable_type, photoable_id, path, width, height, caption, credit, license, source_url, sort_order) VALUES
+  ('sake', 2, 'photos/sawanoi.webp', 1280, 960, NULL, 'Example Author', 'CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:Sawanoi.jpg', 1);
 `
 
 // useCatalog は DB から読んだデータで API の変数を置き換え、テストの後に元に戻す
 func useCatalog(t *testing.T, db *sql.DB) *catalog {
 	t.Helper()
-	orig := catalog{worries, worryDays, areas, areaPrefs, shrines, featureDefs, logDefs, deityProfiles}
+	orig := catalog{worries, worryDays, areas, areaPrefs, shrines, featureDefs, logDefs, deityProfiles, localSakeDefs}
 	t.Cleanup(func() { orig.apply() })
 	c, err := loadCatalog(context.Background(), db)
 	if err != nil {
@@ -654,7 +660,7 @@ func TestIsMissingTable(t *testing.T) {
 
 func TestCatalogStoreRefresh(t *testing.T) {
 	db := openTestDB(t)
-	orig := catalog{worries, worryDays, areas, areaPrefs, shrines, featureDefs, logDefs, deityProfiles}
+	orig := catalog{worries, worryDays, areas, areaPrefs, shrines, featureDefs, logDefs, deityProfiles, localSakeDefs}
 	t.Cleanup(func() { orig.apply() })
 
 	h := withCatalog(db, newMux(""))

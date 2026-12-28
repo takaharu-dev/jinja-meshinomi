@@ -28,7 +28,7 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 | --- | --- | --- |
 | GET | `/api/health` | 死活確認。`db` は DB の状態（`off`：設定なし / `ok` / `error`） |
 | GET | `/api/top` | TOPページ用データ（悩み・人気の神社・特集・都道府県ごとのエリア・参拝記録） |
-| GET | `/api/shrines` | 神社一覧。`worry` / `area` / `pref`（都道府県。`city` も付ければ市区町村）/ `k`（複数可）/ `q` / `station` / `sort=new\|popular\|near` / `id`（複数可）で絞り込み・並び替え。`limit` で返す件数を減らせる（`total` は全部の件数のまま）。各チップを押したときの件数も返す |
+| GET | `/api/shrines` | 神社一覧。`worry` / `area` / `pref`（都道府県。`city` も付ければ市区町村）/ `k`（複数可）/ `q` / `station` / `sort=new\|popular\|near` / `id`（複数可）で絞り込み・並び替え。`limit` で返す件数を減らせる（`total` は全部の件数のまま）。各チップを押したときの件数も返す。都道府県で絞ると、その都道府県の地酒 `sakes` も返す（登録があるときだけ） |
 | GET | `/api/areas` | 都道府県ごとのエリア（市区町村）と、都道府県・エリアごとの神社の件数 |
 | GET | `/api/stations` | 最寄り駅（エリアごと）と、駅ごとの神社の件数 |
 | GET | `/api/deities` | 祭神の一覧（祀っている公開中の神社の多い順、件数つき）。slug のない祭神は出さない |
@@ -38,7 +38,7 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 | GET | `/api/features/{id}` | 特集の記事（導入文・対象の神社・ほかの特集）。存在しなければ 404 |
 | GET | `/api/logs` | 参拝記録の一覧（新しい順） |
 | GET | `/api/logs/{id}` | 参拝記録の記事（本文・写真・参拝した神社・寄ったお店・ほかの記録）。存在しなければ 404 |
-| GET | `/api/shrines/{id}` | 神社の詳細（情報・くくり・祭神・参拝後のお店・地酒・アクセス・緯度経度 `location`（管理画面で入れた神社だけ）・関連する神社）。存在しなければ 404 |
+| GET | `/api/shrines/{id}` | 神社の詳細（情報・くくり・祭神・参拝後のお店・地酒・産地の地酒 `localSakes`（ゆかりのあるものが先）・アクセス・緯度経度 `location`（管理画面で入れた神社だけ）・関連する神社）。存在しなければ 404 |
 | GET | `/api/sitemap.xml` | sitemap.xml（神社・祭神・特集・参拝記録のデータから自動生成。各データの `Unlisted: true` で除外。URL のドメインは環境変数 `SITE_URL`、未指定なら `https://jinja-meshinomi.com`）。公開サイトの `/sitemap.xml` はここへリライト |
 
 ## 画面

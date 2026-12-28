@@ -46,6 +46,7 @@ type ShrineDetail struct {
 	Info                 []InfoRow       `json:"info"`
 	Shops                []Shop          `json:"shops"`
 	Sake                 []InfoRow       `json:"sake"`
+	LocalSakes           []LocalSake     `json:"localSakes"` // ゆかりのある地酒 → その都道府県の地酒の順。なければ空。#112
 	Related              []RelatedShrine `json:"related"`
 	InstagramURL         string          `json:"instagramUrl"`                   // 「リールで雰囲気を見る」の行き先（このサイトのアカウント）
 	OfficialInstagramURL string          `json:"officialInstagramUrl,omitempty"` // 神社の公式 Instagram アカウントの URL。なければ省く。#92
@@ -160,6 +161,7 @@ func buildShrineDetail(s Shrine) ShrineDetail {
 		Tags: tags, Catch: s.Catch, Stations: s.Stations, Address: s.Address, OfficialURL: safeHTTPURL(s.OfficialURL), Location: s.Location,
 		MainPhoto: mainPhoto, Thumbs: galleryThumbs, Images: images, Days: days, Info: info, Shops: shops,
 		Sake:         sake,
+		LocalSakes:   sakesOfShrine(s),
 		Related:      relatedShrines(s, 3),
 		InstagramURL: "https://www.instagram.com/" + instagramUser + "/",
 	}
