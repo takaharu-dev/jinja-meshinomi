@@ -1,0 +1,77 @@
+/* ---------- 地酒の一覧 ---------- */
+.sgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scard {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.scard .ph {
+  aspect-ratio: 4 / 3;
+}
+.scard__noimg {
+  background: var(--cream);
+  color: var(--shu);
+  font-size: 22px;
+  font-weight: 900;
+}
+.scard__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 10px 12px 4px;
+}
+.scard__body small,
+.scard__body span {
+  font-size: 12px;
+  color: var(--sub);
+}
+.scard__body b {
+  font-size: 17px;
+}
+.scard__body a {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--shu);
+}
+.scard__body span {
+  margin-bottom: auto;
+  padding-bottom: 8px;
+}
+.scard__body a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.snote {
+  margin: 28px 0 0;
+  font-size: 13px;
+  color: var(--sub);
+}
+.scredits {
+  margin-top: 12px;
+}
+.scredits summary {
+  font-size: 12px;
+  color: var(--sub);
+  cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .sgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 8px;
+  }
+  .scard__body {
+    padding: 8px 10px 2px;
+  }
+}

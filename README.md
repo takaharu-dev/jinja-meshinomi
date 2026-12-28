@@ -29,6 +29,7 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 | GET | `/api/health` | 死活確認。`db` は DB の状態（`off`：設定なし / `ok` / `error`） |
 | GET | `/api/top` | TOPページ用データ（悩み・人気の神社・特集・都道府県ごとのエリア・参拝記録） |
 | GET | `/api/shrines` | 神社一覧。`worry` / `area` / `pref`（都道府県。`city` も付ければ市区町村）/ `k`（複数可）/ `q` / `station` / `sort=new\|popular\|near` / `id`（複数可）で絞り込み・並び替え。`limit` で返す件数を減らせる（`total` は全部の件数のまま）。各チップを押したときの件数も返す。都道府県で絞ると、その都道府県の地酒 `sakes` も返す（登録があるときだけ） |
+| GET | `/api/sakes` | 都道府県ごとの地酒（登録のある都道府県だけ）と、その都道府県の神社の件数 |
 | GET | `/api/areas` | 都道府県ごとのエリア（市区町村）と、都道府県・エリアごとの神社の件数 |
 | GET | `/api/stations` | 最寄り駅（エリアごと）と、駅ごとの神社の件数 |
 | GET | `/api/deities` | 祭神の一覧（祀っている公開中の神社の多い順、件数つき）。slug のない祭神は出さない |
@@ -50,6 +51,7 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 | `/shrines/:id` | 詳細（例：`/shrines/atago`） |
 | `/areas` | エリアから探す |
 | `/stations` | 駅から探す |
+| `/sakes` | 地酒から探す（神社とゆかりのある地酒と、地方ごとの地酒の一覧。そこから都道府県の一覧・ゆかりの神社へ行ける） |
 | `/deities` | 神様から探す（祭神の一覧） |
 | `/deities/:slug` | その神様を祀る神社（例：`/deities/sugawaranomichizanekou`） |
 | `/timeline/deities` | 神様年表（神話の流れと、神様として祀られた人。内容は `frontend/src/timeline/deityTimeline.ts`） |

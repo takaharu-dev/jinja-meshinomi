@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"net/http"
+	"slices"
 	"testing"
 )
 
@@ -68,5 +69,35 @@ func TestLocalSakesWithoutDB(t *testing.T) {
 	getJSON(t, newMux(""), "/api/shrines/"+shrines[0].ID, &d)
 	if d.LocalSakes == nil || len(d.LocalSakes) != 0 {
 		t.Errorf("localSakes = %v", d.LocalSakes)
+	}
+}
+
+func TestSakesPage(t *testing.T) {
+	useCatalog(t, openTestDB(t))
+	mux := newMux("")
+	var got []SakePrefecture
+	if code := getJSON(t, mux, "/api/sakes", &got); code != http.StatusOK || len(got) != 2 {
+		t.Fatalf("地酒のある都道府県だけ: %d %+v", code, got)
+	}
+	if p := got[0]; p.Name != "東京都" || p.Path != "/tokyo" || p.Count != 2 || len(p.Sakes) != 2 {
+		t.Errorf("東京都: %+v", p)
+	}
+	// 京都府は公開中の神社がないので、都道府県のページへのリンクを出さない
+	if p := got[1]; p.Name != "京都府" || p.Path != "" || p.Count != 0 || len(p.Sakes) != 1 || p.Sakes[0].Shrine == nil {
+		t.Errorf("京都府: %+v", p)
+	}
+	if !slices.Contains(sitemapPaths(), "/sakes") {
+		t.Error("地酒があるときは sitemap に載せる")
+	}
+}
+
+// 地酒の登録がなければ空の配列で返し、sitemap にも載せない（空のページを検索に出さない）
+func TestSakesPageWithoutDB(t *testing.T) {
+	var got []SakePrefecture
+	if code := getJSON(t, newMux(""), "/api/sakes", &got); code != http.StatusOK || got == nil || len(got) != 0 {
+		t.Errorf("%d %v", code, got)
+	}
+	if slices.Contains(sitemapPaths(), "/sakes") {
+		t.Error("地酒がないのに sitemap に載っている")
 	}
 }

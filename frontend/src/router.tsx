@@ -9,7 +9,7 @@ import {
   type LoaderFunctionArgs,
   type RouteObject,
 } from "react-router";
-import { fetchAreas, fetchDeities, fetchDeity, fetchFeature, fetchFeatures, fetchLog, fetchLogs, fetchStations, fetchShrine, fetchShrines, fetchShrineTimeline, fetchTop, NotFoundError } from "./api";
+import { fetchAreas, fetchDeities, fetchDeity, fetchFeature, fetchFeatures, fetchLog, fetchLogs, fetchSakes, fetchStations, fetchShrine, fetchShrines, fetchShrineTimeline, fetchTop, NotFoundError } from "./api";
 import { loadSaved } from "./saved";
 import { shrineHref, shrineListHref } from "./paths";
 import { listLimit, MORE_PARAM } from "./listLimit";
@@ -24,6 +24,7 @@ import NotFoundPage from "./pages/NotFoundPage";
 import SavedPage from "./pages/SavedPage";
 import AreasPage from "./pages/AreasPage";
 import StationsPage from "./pages/StationsPage";
+import SakesPage from "./pages/SakesPage";
 import DeitiesPage from "./pages/DeitiesPage";
 import DeityPage from "./pages/DeityPage";
 import DeityTimelinePage from "./pages/DeityTimelinePage";
@@ -143,6 +144,8 @@ export const areasLoader = ({ request }: LoaderFunctionArgs) => load(fetchAreas(
 
 export const stationsLoader = ({ request }: LoaderFunctionArgs) => load(fetchStations(request.signal));
 
+export const sakesLoader = ({ request }: LoaderFunctionArgs) => load(fetchSakes(request.signal));
+
 export const deitiesLoader = ({ request }: LoaderFunctionArgs) => load(fetchDeities(request.signal));
 
 export const deityLoader = ({ request, params }: LoaderFunctionArgs) =>
@@ -233,6 +236,7 @@ export const routes: RouteObject[] = [
           { path: ":pref/:city/:id", element: <ShrineDetailPage />, loader: shrineDetailLoader, hydrateFallbackElement: loading },
           { path: "areas", element: <AreasPage />, loader: areasLoader, hydrateFallbackElement: loading },
           { path: "stations", element: <StationsPage />, loader: stationsLoader, hydrateFallbackElement: loading },
+          { path: "sakes", element: <SakesPage />, loader: sakesLoader, hydrateFallbackElement: loading },
           { path: "deities", element: <DeitiesPage />, loader: deitiesLoader, hydrateFallbackElement: loading },
           { path: "deities/:slug", element: <DeityPage />, loader: deityLoader, hydrateFallbackElement: loading },
           // 神様の画像と、祭神ページがあるかどうかを知るために祭神の一覧を使う

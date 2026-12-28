@@ -11,6 +11,7 @@ const NAV: { label: string; to: string; section?: string }[] = [
   { label: "エリアから探す", to: "/areas" },
   { label: "駅から探す", to: "/stations" },
   { label: "神様から探す", to: "/deities" },
+  { label: "地酒から探す", to: "/sakes" },
   { label: "年表", to: "/timeline/deities", section: "/timeline" },
   { label: "特集", to: "/features" },
   { label: "このサイトについて", to: "/about" },
