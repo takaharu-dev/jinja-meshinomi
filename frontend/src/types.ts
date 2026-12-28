@@ -115,6 +115,9 @@ export type LocalSake = {
   shrine?: { id: string; path: string; name: string; note?: string };
 };
 
+/** 地酒の一覧ページの都道府県1つ分（backend/sakes.go）。path は都道府県の一覧ページで、公開中の神社がなければない */
+export type SakePrefecture = { name: string; path?: string; count: number; sakes: LocalSake[] };
+
 export type ShrineDetail = {
   id: string;
   /** このページの URL（例：/tokyo/minato/atago-jinja） */

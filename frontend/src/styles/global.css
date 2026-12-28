@@ -106,6 +106,10 @@ button {
   height: auto;
   object-fit: cover;
 }
+/* 切り取らずに全体を出す（瓶の縦長の写真） */
+.ph--whole {
+  object-fit: contain;
+}
 
 .logo {
   display: flex;

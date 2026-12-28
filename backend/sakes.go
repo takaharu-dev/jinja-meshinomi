@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
+	"net/http"
 )
 
 // 産地（都道府県）ごとの地酒。管理画面の「地酒」（sakes）で登録する。#112
@@ -64,6 +65,40 @@ func sakesOfPrefecture(pref string) []LocalSake {
 		}
 	}
 	return out
+}
+
+// GET /api/sakes
+
+// SakePrefecture は地酒の一覧ページの都道府県1つ分（地酒が登録されている都道府県だけ）
+type SakePrefecture struct {
+	Name  string      `json:"name"`
+	Path  string      `json:"path,omitempty"` // 都道府県の一覧ページの URL。公開中の神社がなければ空
+	Count int         `json:"count"`          // その都道府県の神社の数
+	Sakes []LocalSake `json:"sakes"`
+}
+
+// buildSakes は地酒の一覧ページのデータ（#114）。都道府県の並び順
+func buildSakes() []SakePrefecture {
+	out := []SakePrefecture{}
+	index := map[string]int{}
+	for _, d := range localSakeDefs {
+		i, ok := index[d.Pref]
+		if !ok {
+			p := SakePrefecture{Name: d.PrefLabel, Count: listQuery{pref: d.Pref}.count()}
+			if p.Count > 0 {
+				p.Path = prefPath(d.Pref)
+			}
+			i = len(out)
+			index[d.Pref] = i
+			out = append(out, p)
+		}
+		out[i].Sakes = append(out[i].Sakes, d.view())
+	}
+	return out
+}
+
+func handleSakes(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, buildSakes())
 }
 
 // sakesOfShrine は神社のページに出す地酒。ゆかりのある地酒（ほかの都道府県のこともある）を先に、続けて神社のある都道府県の地酒

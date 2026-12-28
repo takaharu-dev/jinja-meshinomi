@@ -27,6 +27,10 @@ func siteURL() string {
 
 func sitemapPaths() []string {
 	paths := append([]string{}, sitemapStaticPaths...)
+	// 地酒の一覧（登録があるときだけ）。#114
+	if len(localSakeDefs) > 0 {
+		paths = append(paths, "/sakes")
+	}
 	// 悩み別・エリア別の一覧ページ（神社が1件以上あるものだけ）。#68
 	for _, w := range worries {
 		if (listQuery{worry: w.Slug}).hasListed() {

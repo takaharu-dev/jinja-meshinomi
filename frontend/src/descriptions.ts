@@ -1,11 +1,12 @@
 // 各ページの meta description。既存のデータとページ内の文言だけで組み立てる（新しい宣伝文句は作らない）
 import { formatDate } from "./date";
-import type { AreaGroupCount, DeityCount, DeityDetail, Feature, FeatureDetail, ShrineDetail, ShrineListResponse, StationGroup, TimelineShrine, VisitLog, VisitLogDetail } from "./types";
+import type { AreaGroupCount, DeityCount, DeityDetail, Feature, FeatureDetail, SakePrefecture, ShrineDetail, ShrineListResponse, StationGroup, TimelineShrine, VisitLog, VisitLogDetail } from "./types";
 
 // ページ内のリード文（各ページの .apage__lead / .doc__lead と同じ）
 export const LEADS = {
   areas: "行きたいエリアを選ぶと、そのエリアの神社と参拝後のお店が見られます。",
   stations: "最寄り駅を選ぶと、その駅から行ける神社と参拝後のお店が見られます。",
+  sakes: "気になるお酒から、参拝先を探せます。お酒のふるさとの神社へ、お参りと一杯の旅に出かけませんか。",
   deities: "神社に祀られている神様から、神社と参拝後のお店を探せます。",
   deityTimeline: "天地のはじまりから神武天皇の即位まで、日本神話の流れを神様といっしょにたどります。後半は、神様として祀られた実在の人物です。",
   shrineTimeline: "神社がいつ建てられたかと、神社をめぐる出来事を、古い順にまとめました。",
@@ -51,6 +52,12 @@ export function areasDescription(groups: AreaGroupCount[]): string {
 export function stationsDescription(groups: StationGroup[]): string {
   const stations = groups.flatMap((g) => g.stations).filter((s) => s.count > 0);
   return `${LEADS.stations}${list(stations.map((s) => s.name))}`;
+}
+
+/** 地酒：リード文＋都道府県の数＋ゆかりの神社があるお酒 */
+export function sakesDescription(prefs: SakePrefecture[]): string {
+  const linked = prefs.flatMap((p) => p.sakes).filter((s) => s.shrine);
+  return `${LEADS.sakes}${prefs.length ? `${prefs.length}都道府県の地酒を紹介。` : ""}${list(linked.map((s) => `${s.name}（${s.shrine?.name}）`))}`;
 }
 
 /** 祭神一覧：リード文＋祀っている神社の多い神様 */

@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import type { LocalSake } from "../types";
-import Placeholder from "./Placeholder";
+import SakePhoto from "./SakePhoto";
 import PhotoCredits from "./PhotoCredits";
 import "./LocalSakes.css";
 
@@ -15,7 +15,7 @@ export default function LocalSakes({ sakes, shrineId }: { sakes: LocalSake[]; sh
       <ul className="lsakes">
         {sakes.map((s) => (
           <li key={`${s.place}-${s.name}`} className={s.image ? "lsakes__item" : "lsakes__item lsakes__item--text"}>
-            {s.image && <Placeholder photo={s.image} />}
+            {s.image && <SakePhoto photo={s.image} />}
             <div>
               <small>{`${s.place}の地酒`}</small>
               <b>{s.name}</b>

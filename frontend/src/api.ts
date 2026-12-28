@@ -1,4 +1,4 @@
-import type { AreaGroupCount, DeityCount, DeityDetail, Feature, FeatureDetail, StationGroup, VisitLog, VisitLogDetail, ShrineDetail, ShrineListResponse, TimelineShrine, TopResponse } from "./types";
+import type { AreaGroupCount, DeityCount, DeityDetail, Feature, FeatureDetail, SakePrefecture, StationGroup, VisitLog, VisitLogDetail, ShrineDetail, ShrineListResponse, TimelineShrine, TopResponse } from "./types";
 
 export class NotFoundError extends Error {}
 
@@ -28,6 +28,13 @@ export const fetchShrine = (id: string, signal?: AbortSignal) =>
 export const fetchAreas = (signal?: AbortSignal) => get<AreaGroupCount[]>("/api/areas", signal);
 
 export const fetchStations = (signal?: AbortSignal) => get<StationGroup[]>("/api/stations", signal);
+
+/** まだ /api/sakes がない古い backend では、地酒なしで出す */
+export const fetchSakes = (signal?: AbortSignal) =>
+  get<SakePrefecture[]>("/api/sakes", signal).catch((err): SakePrefecture[] => {
+    if (err instanceof NotFoundError) return [];
+    throw err;
+  });
 
 export const fetchDeities = (signal?: AbortSignal) => get<DeityCount[]>("/api/deities", signal);
 
