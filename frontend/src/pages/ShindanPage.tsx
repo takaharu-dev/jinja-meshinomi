@@ -2,9 +2,10 @@ import { useEffect, useRef } from "react";
 import { Link, useLoaderData } from "react-router";
 import ShrineRow from "../components/list/ShrineRow";
 import { INSTAGRAM_URL } from "../constants";
+import { trackShindanComplete, trackShindanShrine } from "../analytics";
 import { LEADS } from "../descriptions";
 import { usePageMeta } from "../pageMeta";
-import { worryHref } from "../paths";
+import { shrineHref, worryHref } from "../paths";
 import { ANYWHERE, shindanHref, WORRY_CHOICES, type Answers, type Picks, type Region, type WorryChoice } from "../shindan";
 import "./ShrineListPage.css";
 import "./ShindanPage.css";
@@ -135,11 +136,19 @@ function Result({
   picks: Picks;
   headingRef: HeadingRef;
 }) {
+  const regionSlug = region?.slug ?? ANYWHERE;
+  const prefSlug = pref?.slug ?? ANYWHERE;
+  useEffect(() => trackShindanComplete(worry.slug, regionSlug, prefSlug), [worry.slug, regionSlug, prefSlug]);
+  const onOpen = (e: React.MouseEvent) => {
+    const href = (e.target as Element).closest("a")?.getAttribute("href");
+    const shrine = picks.items.find((s) => shrineHref(s) === href);
+    if (shrine) trackShindanShrine(shrine.id);
+  };
   const place = pref?.name ?? region?.name ?? "全国";
   const next = shindanHref({
     worry: worry.slug,
-    region: region?.slug ?? ANYWHERE,
-    pref: region ? (pref?.slug ?? ANYWHERE) : undefined,
+    region: regionSlug,
+    pref: region ? prefSlug : undefined,
     page: picks.page < picks.pages ? picks.page + 1 : 1,
   });
   // 地方だけのときは絞り込みの URL がないので、悩みだけの一覧へ
@@ -160,7 +169,7 @@ function Result({
           近い悩みや、ほかのエリアの神社も入れました。
         </p>
       )}
-      <div className="lbody">
+      <div className="lbody" onClick={onOpen}>
         {picks.items.map((s) => (
           <ShrineRow key={s.id} shrine={s} />
         ))}
