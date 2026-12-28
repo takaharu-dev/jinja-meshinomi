@@ -2,6 +2,7 @@ import { Link, useLoaderData } from "react-router";
 import type { DeityCount } from "../types";
 import Placeholder from "../components/Placeholder";
 import PhotoCredits from "../components/PhotoCredits";
+import TimelineEras from "../components/TimelineEras";
 import TimelineNav from "../components/TimelineNav";
 import { SITE_NAME } from "../constants";
 import { LEADS } from "../descriptions";
@@ -35,42 +36,44 @@ export default function DeityTimelinePage() {
         <h1>神様年表</h1>
         <p className="apage__lead">{LEADS.deityTimeline}</p>
       </div>
-      <TimelineNav current={PATH} sections={[...DEITY_CHAPTERS]} />
+      <TimelineNav current={PATH} />
 
-      {DEITY_CHAPTERS.map((c) => (
-        <section key={c.id} id={c.id} className="tlera" aria-labelledby={`${c.id}-h`}>
-          <h2 id={`${c.id}-h`}>{c.title}</h2>
-          {c.note && <p className="tlera__note">{c.note}</p>}
-          <ol className="tl">
-            {c.events.map((e) => (
-              <li key={e.title} className="tl__item">
-                {e.when && <p className="tl__when">{e.when}</p>}
-                <h3>{e.title}</h3>
-                <p className="tl__text">{e.text}</p>
-                {e.deities.length > 0 && (
-                  <ul className="tldeities" aria-label="登場する神様">
-                    {e.deities.map(([slug, name]) => {
-                      const d = bySlug.get(slug);
-                      return (
-                        <li key={slug}>
-                          {d ? (
-                            <Link to={`/deities/${d.slug}`}>
-                              {d.image && <Placeholder photo={{ ...d.image, alt: "" }} sizes="36px" />}
-                              {d.name}
-                            </Link>
-                          ) : (
-                            <span>{name}</span>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </li>
-            ))}
-          </ol>
-        </section>
-      ))}
+      <TimelineEras
+        eras={DEITY_CHAPTERS.map((c) => ({
+          ...c,
+          count: `${c.events.length}話`,
+          body: (
+            <ol className="tl">
+              {c.events.map((e) => (
+                <li key={e.title} className="tl__item">
+                  {e.when && <p className="tl__when">{e.when}</p>}
+                  <h3>{e.title}</h3>
+                  <p className="tl__text">{e.text}</p>
+                  {e.deities.length > 0 && (
+                    <ul className="tldeities" aria-label="登場する神様">
+                      {e.deities.map(([slug, name]) => {
+                        const d = bySlug.get(slug);
+                        return (
+                          <li key={slug}>
+                            {d ? (
+                              <Link to={`/deities/${d.slug}`}>
+                                {d.image && <Placeholder photo={{ ...d.image, alt: "" }} sizes="36px" />}
+                                {d.name}
+                              </Link>
+                            ) : (
+                              <span>{name}</span>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ol>
+          ),
+        }))}
+      />
 
       <p className="tlsource">
         神話の順番は『古事記』を軸に、『日本書紀』などの話を補ってまとめています。書物や地域によって、話の内容や神様の名前は異なります。人物の年は没年や主な出来事の年です。

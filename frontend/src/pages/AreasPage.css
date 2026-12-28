@@ -40,7 +40,8 @@
   border-color: var(--shu);
 }
 .aregion h2,
-.aregion h3 {
+.aregion h3,
+.aregion h4 {
   margin: 0;
   padding: 0;
   border: 0;
@@ -62,7 +63,8 @@
 .apref > summary {
   padding: 13px 0;
 }
-.apref h3 {
+.apref h3,
+.apref h4 {
   font-size: 15px;
 }
 .apref[open] > summary {

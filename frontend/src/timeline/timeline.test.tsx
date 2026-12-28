@@ -66,6 +66,11 @@ describe("年表のページ", () => {
     expect(page.html).toContain("慶長8年（1603年）");
     expect(page.html).toContain('href="/tokyo/minato/atago"');
     expect(page.html).toContain("神仏分離令");
+    // 時代ごとに閉じた状態で出し、神社の数を見せる（#118）
+    expect(page.html).toContain("<h2>江戸時代</h2><small>1社</small>");
+    expect(page.html).toMatch(/<h2>奈良時代<\/h2><small>出来事2件<\/small>/);
+    expect(page.html).toContain('id="edo"');
+    expect(page.html).not.toMatch(/<details[^>]* open/);
   });
 
   it("神社年表：API がまだない古い backend でも、出来事だけで出す", async () => {
