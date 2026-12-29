@@ -6,7 +6,7 @@ import { trackShindanComplete, trackShindanPlan, trackShindanShrine } from "../a
 import { LEADS } from "../descriptions";
 import { usePageMeta } from "../pageMeta";
 import { shrineHref, worryHref } from "../paths";
-import { PLAN_LIMIT, PLAN_OPEN, PLAN_PATH, PLAN_PRICE } from "../plan";
+import { PLAN_OPEN, PLAN_PATH, PLAN_PRICE } from "../plan";
 import { ANYWHERE, shindanHref, WORRY_CHOICES, type Answers, type Picks, type Region, type WorryChoice } from "../shindan";
 import "./ShrineListPage.css";
 import "./ShindanPage.css";
@@ -194,7 +194,7 @@ function Result({
         <Link to={PLAN_PATH} className="shindan__plan" onClick={() => trackShindanPlan(worry.slug)}>
           <b>神社に行く1日、組みます</b>
           <span>
-            回る順番、昼ごはん、帰りの一杯まで。{PLAN_PRICE}・{PLAN_LIMIT}
+            回る順番、昼ごはん、帰りの一杯まで。{PLAN_PRICE}
           </span>
           <em>プランを見る ›</em>
         </Link>

@@ -44,7 +44,7 @@
   position: absolute;
   inset: 0;
   width: 100%;
-  /* 鳥居が「先着3名」に重ならないように、写真を少し下へずらす */
+  /* 鳥居が申し込みボタンに隠れないように、写真を少し下へずらす */
   height: calc(100% + 70px);
   object-fit: cover;
   object-position: 50% 0;
@@ -78,10 +78,6 @@
 .plan-hero__lead {
   margin: 14px 0 22px !important;
   font-size: clamp(18px, 5vw, 21px);
-}
-.plan-hero__limit {
-  margin-top: 10px !important;
-  font-size: 18px;
 }
 
 .plan-apply {
@@ -315,15 +311,12 @@
 }
 .plan-price__yen {
   color: var(--gold);
+  margin-bottom: 18px !important;
   font-size: 54px;
   font-weight: 800;
   line-height: 1.3;
 }
 .plan-price__yen small {
-  font-size: 18px;
-}
-.plan-price__limit {
-  margin-bottom: 16px !important;
   font-size: 18px;
 }
 
@@ -403,10 +396,6 @@
   }
   .plan-hero .plan-apply {
     margin-inline: 0 !important;
-  }
-  .plan-hero__limit {
-    width: 340px;
-    text-align: center;
   }
   .plan-sec {
     padding-top: 72px;
