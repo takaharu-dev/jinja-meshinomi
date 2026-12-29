@@ -128,6 +128,7 @@ describe("/shindan", () => {
     const { html } = await render("/shindan?worry=career&region=kanto&pref=tokyo", ORIGIN);
     expect(html).toContain('href="/tokyo/city/atago"');
     expect(html).toContain("こんな日に行きたい神社");
+    expect(html).toContain('href="/lp/plan"');
   });
 
   it("検索結果には出さない（最初の画面も結果も noindex, nofollow）", async () => {

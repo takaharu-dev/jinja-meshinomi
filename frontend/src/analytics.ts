@@ -26,3 +26,13 @@ export function trackShindanComplete(worry: string, region: string, pref: string
 export function trackShindanShrine(shrineId: string) {
   trackEvent("shindan_open_shrine", "shrine", shrineId);
 }
+
+/** 参拝プランの LP で申し込みボタンを押した（top：一番上 / price：料金のところ）。#122 */
+export function trackPlanApply(position: string) {
+  trackEvent("plan_apply_click", "button", position);
+}
+
+/** 診断の結果から参拝プランの LP を開いた（悩みの slug つき）。#122 */
+export function trackShindanPlan(worry: string) {
+  trackEvent("shindan_open_plan", "worry", worry);
+}

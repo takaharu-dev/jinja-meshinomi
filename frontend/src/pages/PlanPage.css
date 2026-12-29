@@ -1,0 +1,489 @@
+/* 参拝プラン作成の LP（/lp/plan。#122）。夜の参道：藍色と灯籠の金 */
+.plan {
+  --navy: #06132b;
+  --gold: #f4cc6a;
+  --rule: rgba(244, 204, 106, 0.45);
+  min-height: 100vh;
+  background: var(--navy);
+  color: #fff;
+  font-family: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.8;
+  overflow-x: clip;
+  /* 語の途中で折り返さない（対応していないブラウザではふつうに折り返す） */
+  word-break: auto-phrase;
+  text-wrap: pretty;
+}
+.plan p,
+.plan ul,
+.plan ol,
+.plan dl,
+.plan dd,
+.plan h1,
+.plan h2 {
+  margin: 0;
+  padding: 0;
+}
+.plan ul,
+.plan ol {
+  list-style: none;
+}
+.plan :focus-visible {
+  outline-color: var(--gold);
+}
+
+/* ---------- 一番上 ---------- */
+.plan-hero {
+  position: relative;
+  min-height: min(178vw, 760px);
+  overflow: hidden;
+  text-align: center;
+}
+.plan-hero__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  /* 鳥居が「先着3名」に重ならないように、写真を少し下へずらす */
+  height: calc(100% + 70px);
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.plan-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 90px;
+  background: linear-gradient(transparent, var(--navy));
+}
+.plan-hero__body {
+  position: relative;
+  z-index: 1;
+  padding: clamp(48px, 17vw, 76px) 20px 0;
+  text-shadow: 0 2px 14px rgba(2, 8, 24, 0.85);
+}
+.plan-hero h1 {
+  font-size: clamp(38px, 12vw, 54px);
+  font-weight: 800;
+  line-height: 1.32;
+}
+.plan-hero h1 small {
+  font-size: 0.78em;
+}
+.plan-hero h1 em {
+  color: var(--gold);
+  font-size: 1.12em;
+  font-style: normal;
+}
+.plan-hero__lead {
+  margin: 14px 0 22px !important;
+  font-size: clamp(18px, 5vw, 21px);
+}
+.plan-hero__limit {
+  margin-top: 10px !important;
+  font-size: 18px;
+}
+
+.plan-apply {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 340px;
+  min-height: 62px;
+  margin-inline: auto !important;
+  border-radius: 999px;
+  background: linear-gradient(#ffdf8d, #eab64a);
+  box-shadow: 0 6px 24px rgba(244, 190, 80, 0.35);
+  color: #10182c;
+  font-size: 20px;
+  font-weight: 800;
+  text-shadow: none;
+}
+.plan-apply b {
+  font-size: 27px;
+  font-weight: 800;
+}
+.plan-apply::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  margin-left: 14px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.plan-apply:hover {
+  filter: brightness(1.06);
+}
+.plan-apply--closed {
+  background: #aeb6c6;
+  box-shadow: none;
+}
+.plan-apply--closed::after {
+  content: none;
+}
+
+/* ---------- 共通の見出し ---------- */
+.plan-sec {
+  max-width: 880px;
+  margin-inline: auto;
+  padding: 44px 20px 0;
+}
+.plan h2 {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.5;
+  text-align: center;
+}
+.plan-sec h2 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.plan-sec h2::before,
+.plan-sec h2::after {
+  content: "";
+  flex: 1;
+  min-width: 12px;
+  height: 1px;
+  background: var(--rule);
+}
+
+/* ---------- こんな方へ ---------- */
+.plan-for {
+  display: grid;
+  gap: 14px;
+  width: fit-content;
+  margin-inline: auto !important;
+}
+.plan-for li {
+  position: relative;
+  padding-left: 38px;
+}
+.plan-for li::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.plan-for li::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 9px;
+  width: 6px;
+  height: 11px;
+  border: solid var(--navy);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(42deg);
+}
+
+/* ---------- 見本 ---------- */
+.plan-sample__who {
+  font-size: 16px;
+  text-align: center;
+}
+.plan-sample__who b {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 6px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--navy);
+}
+.plan-sample ol {
+  width: fit-content;
+  margin: 22px auto 0;
+}
+.plan-sample li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  align-items: baseline;
+  padding: 0 0 20px 28px;
+  font-size: 19px;
+}
+.plan-sample li::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: 0;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.plan-sample li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 17px;
+  bottom: -17px;
+  left: 6px;
+  width: 1px;
+  background: var(--gold);
+}
+.plan-sample time {
+  color: var(--gold);
+  font-size: 23px;
+}
+.plan-sample__note {
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ---------- 流れ ---------- */
+.plan-steps {
+  counter-reset: step;
+  display: grid;
+  gap: 18px;
+}
+.plan-steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.plan-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--navy);
+  font-size: 19px;
+  font-weight: 800;
+}
+
+/* ---------- 作っている人 ---------- */
+.plan-maker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+.plan-maker img {
+  flex: none;
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+}
+.plan-maker__name {
+  color: var(--gold);
+  font-size: 23px;
+  line-height: 1.5;
+}
+.plan-maker a {
+  display: inline-block;
+  padding: 6px 0;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------- 料金 ---------- */
+.plan-price {
+  position: relative;
+  margin-top: 56px;
+  text-align: center;
+}
+.plan-price img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.plan-price::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--navy), transparent 60px);
+}
+.plan-price__body {
+  position: relative;
+  margin-top: -56px;
+  padding: 56px 20px 8px;
+  background: linear-gradient(transparent, var(--navy) 56px);
+}
+.plan-price__yen {
+  color: var(--gold);
+  font-size: 54px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.plan-price__yen small {
+  font-size: 18px;
+}
+.plan-price__limit {
+  margin-bottom: 16px !important;
+  font-size: 18px;
+}
+
+/* ---------- 質問・表示 ---------- */
+.plan-faq > div {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.plan-faq > div:first-child {
+  padding-top: 0;
+}
+.plan-faq dt {
+  color: var(--gold);
+  font-size: 18px;
+}
+.plan-law {
+  font-family: var(--f);
+  font-size: 14px;
+  font-weight: 400;
+  scroll-margin-top: 0;
+}
+.plan-law h2 {
+  font-size: 18px;
+}
+.plan-law dl > div {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+}
+.plan-law dt {
+  font-weight: 700;
+}
+.plan-law a {
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.plan-foot {
+  padding: 36px 20px 48px;
+  font-family: var(--f);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: center;
+}
+.plan-foot a {
+  display: inline-block;
+  padding: 10px 8px;
+  text-decoration: underline;
+}
+
+/* ---------- PC ---------- */
+@media (min-width: 768px) {
+  .plan {
+    font-size: 18px;
+  }
+  .plan-hero {
+    min-height: 680px;
+    text-align: left;
+  }
+  /* 縦長の写真を右に置き、左の藍色へなじませる */
+  .plan-hero__photo {
+    inset: 0 0 0 auto;
+    width: 62%;
+    height: 100%;
+    object-position: 50% 82%;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 42%);
+    mask-image: linear-gradient(90deg, transparent, #000 42%);
+  }
+  .plan-hero__body {
+    max-width: 1080px;
+    margin-inline: auto;
+    padding: 118px 32px 0;
+  }
+  .plan-hero h1 {
+    font-size: clamp(52px, 6.2vw, 72px);
+  }
+  .plan-hero__lead {
+    font-size: 24px;
+  }
+  .plan-hero .plan-apply {
+    margin-inline: 0 !important;
+  }
+  .plan-hero__limit {
+    width: 340px;
+    text-align: center;
+  }
+  .plan-sec {
+    padding-top: 72px;
+  }
+  .plan h2 {
+    font-size: 32px;
+  }
+  .plan-sec h2 {
+    margin-bottom: 32px;
+  }
+  .plan-for {
+    font-size: 20px;
+  }
+  .plan-for li::before {
+    top: 6px;
+  }
+  .plan-for li::after {
+    top: 11px;
+  }
+  .plan-sample li {
+    grid-template-columns: 110px 1fr;
+    font-size: 22px;
+  }
+  .plan-sample li::before {
+    top: 14px;
+  }
+  .plan-sample li:not(:last-child)::after {
+    top: 20px;
+    bottom: -20px;
+  }
+  .plan-sample time {
+    font-size: 27px;
+  }
+  .plan-steps {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 36px;
+  }
+  .plan-steps li {
+    grid-template-columns: 1fr;
+    align-content: start;
+    justify-items: center;
+    text-align: center;
+  }
+  .plan-maker {
+    gap: 32px;
+  }
+  .plan-maker img {
+    width: 160px;
+    height: 160px;
+  }
+  .plan-price {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    align-items: center;
+    max-width: 1080px;
+    margin: 88px auto 0;
+  }
+  .plan-price::before {
+    content: none;
+  }
+  .plan-price img {
+    height: 360px;
+    object-fit: cover;
+    object-position: 80% 50%;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14% 80%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 14% 80%, transparent);
+  }
+  .plan-price__body {
+    margin-top: 0;
+    padding: 0 32px;
+    background: none;
+  }
+  .plan-law h2 {
+    font-size: 20px;
+  }
+  .plan-law dl > div {
+    display: grid;
+    grid-template-columns: 170px 1fr;
+  }
+}
