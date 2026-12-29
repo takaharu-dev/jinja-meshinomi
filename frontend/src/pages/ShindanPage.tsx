@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link, useLoaderData } from "react-router";
+import lantern from "../assets/plan/lantern.webp";
 import ShrineRow from "../components/list/ShrineRow";
 import { INSTAGRAM_URL } from "../constants";
 import { trackShindanComplete, trackShindanPlan, trackShindanShrine } from "../analytics";
@@ -192,11 +193,12 @@ function Result({
       </div>
       {PLAN_OPEN && (
         <Link to={PLAN_PATH} className="shindan__plan" onClick={() => trackShindanPlan(worry.slug)}>
-          <b>神社に行く1日、組みます</b>
-          <span>
-            回る順番、昼ごはん、帰りの一杯まで。{PLAN_PRICE}
+          <img src={lantern} alt="" width={320} height={320} loading="lazy" />
+          <span className="shindan__plan-text">
+            <b>神社に行く1日、組みます</b>
+            <span>回る順番、昼ごはん、帰りの一杯まで。{PLAN_PRICE}</span>
           </span>
-          <em>プランを見る ›</em>
+          <em className="btn">プランを見る</em>
         </Link>
       )}
       <p className="shindan__foot">

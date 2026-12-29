@@ -100,23 +100,32 @@
 /* 参拝プランの LP への案内（#122） */
 .shindan__plan {
   display: grid;
-  gap: 4px;
+  grid-template-columns: 96px 1fr auto;
+  align-items: center;
+  gap: 16px;
   margin-top: 28px;
-  padding: 18px 20px;
+  padding: 14px;
+  border: 1px solid var(--shu);
   border-radius: 6px;
-  background: #06132b;
-  color: var(--white);
+  background: var(--cream);
   font-size: 13px;
+}
+.shindan__plan img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.shindan__plan-text {
+  display: grid;
+  gap: 4px;
 }
 .shindan__plan b {
   font-size: 17px;
+  line-height: 1.45;
 }
 .shindan__plan em {
-  margin-top: 6px;
-  color: #f4cc6a;
-  font-size: 14px;
   font-style: normal;
-  font-weight: 700;
 }
 .shindan__foot {
   margin: 20px 0 0;
@@ -155,5 +164,12 @@
   }
   .shindan__more {
     text-align: center;
+  }
+  .shindan__plan {
+    grid-template-columns: 88px 1fr;
+    gap: 12px;
+  }
+  .shindan__plan em {
+    grid-column: 1 / -1;
   }
 }
