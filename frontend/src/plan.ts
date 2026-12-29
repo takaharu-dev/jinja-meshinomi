@@ -4,7 +4,7 @@
 export const PLAN_OPEN = true;
 
 /** Square の決済リンク */
-export const PLAN_CHECKOUT_URL = "https://square.link/u/uXFMhJa8";
+export const PLAN_CHECKOUT_URL = "https://square.link/u/rWizLfNv";
 
 export const PLAN_PATH = "/lp/plan";
 export const PLAN_PRICE = "3,000円";
