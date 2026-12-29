@@ -15,9 +15,9 @@ describe("/lp/plan（#122）", () => {
     expect(html.split(`href="${PLAN_CHECKOUT_URL}"`)).toHaveLength(3);
   });
 
-  it("価格・販売数・返金の条件と、事業者の情報を請求できることを載せる", async () => {
+  it("価格・返金の条件と、事業者の情報を請求できることを載せる", async () => {
     const { html } = await render("/lp/plan", ORIGIN);
-    for (const text of ["特定商取引法に基づく表示", "3,000円", "先着3名", "全額を返金します", "ご請求があれば遅滞なくお知らせします"]) {
+    for (const text of ["特定商取引法に基づく表示", "3,000円", "全額を返金します", "ご請求があれば遅滞なくお知らせします"]) {
       expect(html).toContain(text);
     }
   });

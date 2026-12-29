@@ -7,7 +7,7 @@ import { trackPlanApply } from "../analytics";
 import { INSTAGRAM_URL, INSTAGRAM_USER } from "../constants";
 import { LEADS } from "../descriptions";
 import { usePageMeta } from "../pageMeta";
-import { PLAN_CHECKOUT_URL, PLAN_EMAIL, PLAN_LIMIT, PLAN_OPEN, PLAN_PRICE } from "../plan";
+import { PLAN_CHECKOUT_URL, PLAN_EMAIL, PLAN_OPEN, PLAN_PRICE } from "../plan";
 import "./PlanPage.css";
 
 const FONT_URL = "https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&display=swap";
@@ -67,7 +67,6 @@ export default function PlanPage() {
           </h1>
           <p className="plan-hero__lead">神社・昼ごはん・帰りの一杯まで</p>
           <Apply position="top" />
-          <p className="plan-hero__limit">{PLAN_LIMIT}</p>
         </div>
       </header>
 
@@ -129,7 +128,6 @@ export default function PlanPage() {
             {PLAN_PRICE}
             <small>（税込）</small>
           </p>
-          <p className="plan-price__limit">{PLAN_LIMIT}</p>
           <Apply position="price" />
         </div>
       </section>
@@ -161,7 +159,6 @@ export default function PlanPage() {
           <Law term="お支払い方法">クレジットカードなど（Square の決済画面に表示される方法）</Law>
           <Law term="お支払い時期">お申し込み時（先払い）</Law>
           <Law term="お届け時期">お支払いから1週間以内に、メールでお届けします。</Law>
-          <Law term="販売数">{PLAN_LIMIT}</Law>
           <Law term="キャンセル・返金">
             プランの作成を始める前なら、全額を返金します。作成を始めたあとは、お客さまのご都合による返金はできません。作成を始めるときに
             メールでお知らせします。内容に不備があれば、修正または返金します。

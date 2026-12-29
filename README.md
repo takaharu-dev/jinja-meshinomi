@@ -57,7 +57,7 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 | `/timeline/deities` | 神様年表（時代ごとのアコーディオン。神話の流れと、神様として祀られた人。内容は `frontend/src/timeline/deityTimeline.ts`） |
 | `/timeline/shrines` | 神社年表（時代ごとのアコーディオン。神社の創建と、神社の歴史。創建は管理画面の「創建」、歴史の出来事は `frontend/src/timeline/shrineHistory.ts`） |
 | `/shindan` | 神社診断。3つの質問（悩み → 地方 → 都道府県）に答えると神社を3社出す。答えはクエリで持つ（例：`/shindan?worry=career&region=kanto&pref=tokyo`）。質問と選び方は `frontend/src/shindan.ts`。Instagram から来た人専用で、サイト内からはリンクしない。検索結果にも出さない（noindex, nofollow・sitemap に載せない）。GA4 には、結果が出たとき `shindan_complete`（悩み）、結果から神社を開いたとき `shindan_open_shrine`（神社の ID）を送る（`frontend/src/analytics.ts`） |
-| `/lp/plan` | 参拝プラン作成（3,000円・先着3名）の LP。Instagram と神社診断の結果から来る。申し込みは Square の決済リンクへ。検索結果には出さない（noindex）。受付の開始・終了、決済リンクは `frontend/src/plan.ts`。GA4 には、申し込みボタンを押したとき `plan_apply_click`（`top` / `price`）、診断の結果から開いたとき `shindan_open_plan`（悩み）を送る |
+| `/lp/plan` | 参拝プラン作成（3,000円）の LP。Instagram と神社診断の結果から来る。申し込みは Square の決済リンクへ。検索結果には出さない（noindex）。受付の開始・終了、決済リンクは `frontend/src/plan.ts`。GA4 には、申し込みボタンを押したとき `plan_apply_click`（`top` / `price`）、診断の結果から開いたとき `shindan_open_plan`（悩み）を送る |
 | `/features` | 特集の一覧 |
 | `/features/:id` | 特集の記事（例：`/features/career`） |
 | `/logs` | 参拝記録の一覧 |
