@@ -36,6 +36,7 @@ import LogPage from "./pages/LogPage";
 import AboutPage from "./pages/AboutPage";
 import ContactPage from "./pages/ContactPage";
 import ShindanPage, { type ShindanData } from "./pages/ShindanPage";
+import PlanPage from "./pages/PlanPage";
 import PrivacyPage from "./pages/PrivacyPage";
 
 // ---------- loader ----------
@@ -209,6 +210,16 @@ function Layout() {
   );
 }
 
+/** LP：申し込みに集中してもらうため、ヘッダー・フッターを出さない（#122） */
+function LpLayout() {
+  return (
+    <main>
+      <Outlet />
+      <ScrollRestoration />
+    </main>
+  );
+}
+
 function RouteError() {
   const err = useRouteError();
   if (isRouteErrorResponse(err) && err.status === 404) return <NotFoundPage />;
@@ -220,6 +231,11 @@ const loading = <p className="container page-status">読み込み中…</p>;
 
 // ブラウザ（main.tsx）とビルド時の描画（entry-server.tsx）で共通のルート定義
 export const routes: RouteObject[] = [
+  {
+    element: <LpLayout />,
+    errorElement: <RouteError />,
+    children: [{ path: "lp/plan", element: <PlanPage /> }],
+  },
   {
     element: <Layout />,
     children: [

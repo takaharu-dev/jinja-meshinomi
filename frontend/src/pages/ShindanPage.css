@@ -97,6 +97,27 @@
   font-weight: 700;
   color: var(--shu);
 }
+/* 参拝プランの LP への案内（#122） */
+.shindan__plan {
+  display: grid;
+  gap: 4px;
+  margin-top: 28px;
+  padding: 18px 20px;
+  border-radius: 6px;
+  background: #06132b;
+  color: var(--white);
+  font-size: 13px;
+}
+.shindan__plan b {
+  font-size: 17px;
+}
+.shindan__plan em {
+  margin-top: 6px;
+  color: #f4cc6a;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+}
 .shindan__foot {
   margin: 20px 0 0;
   font-size: 12px;

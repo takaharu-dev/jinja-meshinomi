@@ -18,8 +18,8 @@ import { fileURLToPath } from "node:url";
 import { injectPage, outputFile, pathsFromSitemap } from "./prerender-lib.mjs";
 
 const API_URL = (process.env.PRERENDER_API_URL ?? "https://backend-five-navy-16.vercel.app").replace(/\/$/, "");
-// sitemap には載せていないが、HTML は書き出しておくページ（/shindan は noindex。#108）
-const EXTRA_PATHS = ["/contact", "/privacy", "/shindan"];
+// sitemap には載せていないが、HTML は書き出しておくページ（/shindan・/lp/plan は noindex。#108・#122）
+const EXTRA_PATHS = ["/contact", "/privacy", "/shindan", "/lp/plan"];
 // 404.html を描画するときの URL（どのルートにも当てはまらないもの）
 const NOT_FOUND_PATH = "/__not-found__";
 
