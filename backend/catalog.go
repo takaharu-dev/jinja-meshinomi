@@ -258,6 +258,42 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 		c.shrines[i].Stations = strings.Join(names, "・")
 	}
 
+	// 写真（神社・参拝記録・祭神・地酒・特集・お店）。photoable_type は管理画面の morph map の短い名前。
+	// 出典の列（credit・license・source_url）と幅・高さの列（width・height）は後から足したので、
+	// まだない DB ではそれなしで読む
+	photosBy := map[string]map[int64][]Photo{"shrine": {}, "visit_log": {}, "deity": {}, "sake": {}, "feature": {}, "shop": {}}
+	const photoQuery = `
+		SELECT photoable_type, photoable_id, path, COALESCE(caption, ''), %s, %s FROM photos
+		WHERE photoable_type IN ('shrine', 'visit_log', 'deity', 'sake', 'feature', 'shop')
+		ORDER BY sort_order, id`
+	const creditCols, sizeCols = "COALESCE(credit, ''), COALESCE(license, ''), COALESCE(source_url, '')", "COALESCE(width, 0), COALESCE(height, 0)"
+	photoRows, err := db.QueryContext(ctx, fmt.Sprintf(photoQuery, creditCols, sizeCols))
+	if isUnknownColumn(err) {
+		log.Printf("catalog: photos の幅・高さの列がまだないので、幅・高さなしで読む: %v", err)
+		photoRows, err = db.QueryContext(ctx, fmt.Sprintf(photoQuery, creditCols, "0, 0"))
+	}
+	if isUnknownColumn(err) {
+		log.Printf("catalog: photos の出典の列がまだないので、出典なしで読む: %v", err)
+		photoRows, err = db.QueryContext(ctx, fmt.Sprintf(photoQuery, "'', '', ''", "0, 0"))
+	}
+	if err != nil {
+		return nil, fmt.Errorf("photos: %w", err)
+	}
+	if err := scanAll(photoRows, func() error {
+		var typ, path string
+		var id int64
+		var p Photo
+		if err := photoRows.Scan(&typ, &id, &path, &p.Alt, &p.Credit, &p.License, &p.SourceURL, &p.Width, &p.Height); err != nil {
+			return err
+		}
+		p.URL = photoURL(base, path)
+		p.Srcset = photoSrcset(p.URL, p.Width)
+		photosBy[typ][id] = append(photosBy[typ][id], p)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("photos: %w", err)
+	}
+
 	// お店（参拝記録でも使う）
 	shops := map[int64]shopRow{}
 	shopRows, err := db.QueryContext(ctx, `SELECT id, name, genre, budget, has_sake, solo_friendly FROM shops`)
@@ -269,6 +305,14 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 		var r shopRow
 		if err := shopRows.Scan(&id, &r.Name, &r.Genre, &r.Budget, &r.hasSake, &r.solo); err != nil {
 			return err
+		}
+		// 一覧のカードに出すのは先頭の1枚だけ
+		if ps := photosBy["shop"][id]; len(ps) > 0 {
+			ph := ps[0]
+			if ph.Alt == "" {
+				ph.Alt = r.Name
+			}
+			r.Image = &ph
 		}
 		shops[id] = r
 		return nil
@@ -347,42 +391,6 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 	}
 	if err := loadFounded(ctx, db, c.shrines, shrineIndex); err != nil {
 		return nil, fmt.Errorf("shrines.founded_label: %w", err)
-	}
-
-	// 写真（神社・参拝記録・祭神）。photoable_type は管理画面の morph map の短い名前。
-	// 出典の列（credit・license・source_url）と幅・高さの列（width・height）は後から足したので、
-	// まだない DB ではそれなしで読む
-	photosBy := map[string]map[int64][]Photo{"shrine": {}, "visit_log": {}, "deity": {}, "sake": {}, "feature": {}}
-	const photoQuery = `
-		SELECT photoable_type, photoable_id, path, COALESCE(caption, ''), %s, %s FROM photos
-		WHERE photoable_type IN ('shrine', 'visit_log', 'deity', 'sake', 'feature')
-		ORDER BY sort_order, id`
-	const creditCols, sizeCols = "COALESCE(credit, ''), COALESCE(license, ''), COALESCE(source_url, '')", "COALESCE(width, 0), COALESCE(height, 0)"
-	photoRows, err := db.QueryContext(ctx, fmt.Sprintf(photoQuery, creditCols, sizeCols))
-	if isUnknownColumn(err) {
-		log.Printf("catalog: photos の幅・高さの列がまだないので、幅・高さなしで読む: %v", err)
-		photoRows, err = db.QueryContext(ctx, fmt.Sprintf(photoQuery, creditCols, "0, 0"))
-	}
-	if isUnknownColumn(err) {
-		log.Printf("catalog: photos の出典の列がまだないので、出典なしで読む: %v", err)
-		photoRows, err = db.QueryContext(ctx, fmt.Sprintf(photoQuery, "'', '', ''", "0, 0"))
-	}
-	if err != nil {
-		return nil, fmt.Errorf("photos: %w", err)
-	}
-	if err := scanAll(photoRows, func() error {
-		var typ, path string
-		var id int64
-		var p Photo
-		if err := photoRows.Scan(&typ, &id, &path, &p.Alt, &p.Credit, &p.License, &p.SourceURL, &p.Width, &p.Height); err != nil {
-			return err
-		}
-		p.URL = photoURL(base, path)
-		p.Srcset = photoSrcset(p.URL, p.Width)
-		photosBy[typ][id] = append(photosBy[typ][id], p)
-		return nil
-	}); err != nil {
-		return nil, fmt.Errorf("photos: %w", err)
 	}
 
 	// 祭神ページの紹介・ご利益・写真

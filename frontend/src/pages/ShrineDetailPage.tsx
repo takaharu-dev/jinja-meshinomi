@@ -248,7 +248,7 @@ function Detail({ d }: { d: ShrineDetail }) {
               <div className="shops">
                 {shops.map((s, i) => (
                   <div key={i} className="shop">
-                    <Placeholder label="お店の写真" />
+                    <Placeholder label="お店の写真" photo={s.image} />
                     <div>
                       <b>{s.name}</b>
                       <Table
@@ -263,6 +263,7 @@ function Detail({ d }: { d: ShrineDetail }) {
                   </div>
                 ))}
               </div>
+              <PhotoCredits photos={shops.flatMap((s) => (s.image ? [s.image] : []))} />
             </section>
           )}
 

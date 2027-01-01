@@ -1,5 +1,6 @@
 import { Link, useLoaderData } from "react-router";
 import type { VisitLogDetail } from "../types";
+import PhotoCredits from "../components/PhotoCredits";
 import Placeholder, { HERO_SIZES } from "../components/Placeholder";
 import LogRow from "../components/LogRow";
 import { formatDate } from "../date";
@@ -57,7 +58,7 @@ export default function LogPage() {
           寄ったお店
         </h2>
         <div className="shop">
-          <Placeholder label="お店の写真" />
+          <Placeholder label="お店の写真" photo={l.shop.image} />
           <div>
             <b>{l.shop.name}</b>
             <table className="tbl">
@@ -77,6 +78,7 @@ export default function LogPage() {
             </table>
           </div>
         </div>
+        {l.shop.image && <PhotoCredits photos={[l.shop.image]} />}
       </section>
 
       {l.others.length > 0 && (

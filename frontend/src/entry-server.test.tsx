@@ -212,6 +212,27 @@ describe("render", () => {
     expect(ld[0].sameAs).toEqual(["https://www.atago-jinja.com/"]);
   });
 
+  it("お店の写真があれば出し、なければ仮の枠を出す（#132）", async () => {
+    const shop = { name: "水軍", genre: "海鮮", distance: "徒歩5分", budget: "1,000円〜", recommend: "海鮮丼" };
+    const detail = {
+      id: "onokoro", path: "/hyogo/minamiawaji/onokoro", prefecture: { slug: "hyogo", label: "兵庫県" }, name: "おのころ神社", kana: "",
+      worry: { slug: "love", label: "恋愛・縁結び" }, area: { slug: "minamiawaji", label: "南あわじ市" },
+      groups: [], deities: [], tags: [], catch: "", stations: "", address: "",
+      mainPhoto: "", thumbs: [], images: [], days: [], info: [], sake: [], related: [], instagramUrl: "",
+      shops: [
+        { ...shop, image: { url: "https://img.example.test/photos/suigun.webp", alt: "水軍の海鮮丼", credit: "Example Author", license: "CC0" } },
+        { ...shop, name: "写真のない店" },
+      ],
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(detail), { status: 200 })));
+
+    const page = await render("/hyogo/minamiawaji/onokoro", ORIGIN);
+    expect(page.html).toContain('src="https://img.example.test/photos/suigun.webp"');
+    expect(page.html).toContain('alt="水軍の海鮮丼"');
+    expect(page.html).toContain("Example Author");
+    expect(page.html.match(/お店の写真/g)?.length).toBe(1);
+  });
+
   it("公式Instagram があれば、神社の情報にリンクを出し、sameAs に入れる（#92）", async () => {
     const detail = {
       id: "atago", path: "/tokyo/minato/atago", prefecture: { slug: "tokyo", label: "東京都" }, name: "愛宕神社", kana: "",
