@@ -415,7 +415,7 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 
 	// 特集（並び順の先頭が TOP のメイン特集）
 	// lead は TiDB・MySQL 8 の予約語（ウィンドウ関数 LEAD）なので、バッククォートで囲む
-	c.featureDefs, err = loadFeatures(ctx, db, photosBy["feature"], shrineSlugs)
+	c.featureDefs, err = loadFeatures(ctx, db, base, photosBy["feature"], shrineSlugs)
 	if err != nil {
 		return nil, fmt.Errorf("features: %w", err)
 	}
@@ -727,11 +727,15 @@ const featureQuery = "SELECT id, slug, title, is_numbered, summary, `lead`, cond
 
 // loadFeatures は公開中の特集と、手で選ぶ特集（is_curated）に並べる神社を読む。
 // 手で選ぶための列とテーブルは後から足したので、まだない DB（管理画面のマイグレーション前）では条件の特集だけで続ける
-func loadFeatures(ctx context.Context, db *sql.DB, photos map[int64][]Photo, shrineSlugs map[int64]string) ([]featureDef, error) {
-	rows, err := db.QueryContext(ctx, fmt.Sprintf(featureQuery, "is_curated, COALESCE(closing, ''), COALESCE(meta_description, '')"))
+func loadFeatures(ctx context.Context, db *sql.DB, base string, photos map[int64][]Photo, shrineSlugs map[int64]string) ([]featureDef, error) {
+	rows, err := db.QueryContext(ctx, fmt.Sprintf(featureQuery, "is_curated, COALESCE(closing, ''), COALESCE(meta_description, ''), is_article, content"))
+	if isUnknownColumn(err) {
+		log.Printf("catalog: 自由に書く特集の列がまだないので、それなしで読む: %v", err)
+		rows, err = db.QueryContext(ctx, fmt.Sprintf(featureQuery, "is_curated, COALESCE(closing, ''), COALESCE(meta_description, ''), 0, NULL"))
+	}
 	if isUnknownColumn(err) {
 		log.Printf("catalog: 手で選ぶ特集の列がまだないので、条件の特集だけを読む: %v", err)
-		rows, err = db.QueryContext(ctx, fmt.Sprintf(featureQuery, "0, '', ''"))
+		rows, err = db.QueryContext(ctx, fmt.Sprintf(featureQuery, "0, '', '', 0, NULL"))
 	}
 	if err != nil {
 		return nil, err
@@ -741,9 +745,9 @@ func loadFeatures(ctx context.Context, db *sql.DB, photos map[int64][]Photo, shr
 	if err := scanAll(rows, func() error {
 		var id int64
 		var d featureDef
-		var cond []byte
+		var cond, content []byte
 		var closing string
-		if err := rows.Scan(&id, &d.ID, &d.Title, &d.Numbered, &d.Summary, &d.Lead, &cond, &d.Curated, &closing, &d.MetaDescription); err != nil {
+		if err := rows.Scan(&id, &d.ID, &d.Title, &d.Numbered, &d.Summary, &d.Lead, &cond, &d.Curated, &closing, &d.MetaDescription, &d.IsArticle, &content); err != nil {
 			return err
 		}
 		q, err := parseConditions(cond)
@@ -751,6 +755,13 @@ func loadFeatures(ctx context.Context, db *sql.DB, photos map[int64][]Photo, shr
 			return fmt.Errorf("feature %s: %w", d.ID, err)
 		}
 		d.Query = q
+		if d.IsArticle {
+			d.Curated = false
+			if d.Article, err = parseArticle(content, base, shrineSlugs); err != nil {
+				// 1つの記事のために全体の読み直しを失敗させない
+				log.Printf("catalog: feature %s の本文が読めないので、本文なしで出す: %v", d.ID, err)
+			}
+		}
 		d.Closing = splitParagraphs(closing)
 		for _, p := range photos[id] {
 			if p.Alt == "" {

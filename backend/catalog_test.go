@@ -729,7 +729,7 @@ func TestCuratedFeature(t *testing.T) {
 // 管理画面のマイグレーションより先にデプロイしても、条件の特集はこれまでどおり読める
 func TestLoadCatalogWithoutCuration(t *testing.T) {
 	db := openTestDB(t)
-	if _, err := db.Exec("DROP TABLE feature_shrine; ALTER TABLE features DROP COLUMN is_curated, DROP COLUMN closing, DROP COLUMN meta_description"); err != nil {
+	if _, err := db.Exec("DROP TABLE feature_shrine; ALTER TABLE features DROP COLUMN is_article, DROP COLUMN content, DROP COLUMN is_curated, DROP COLUMN closing, DROP COLUMN meta_description"); err != nil {
 		t.Fatal(err)
 	}
 	c, err := loadCatalog(context.Background(), db)
@@ -737,6 +737,71 @@ func TestLoadCatalogWithoutCuration(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(c.featureDefs) != 2 || c.featureDefs[0].Query.Get("worry") != "career" || c.featureDefs[0].Curated {
+		t.Errorf("features = %+v", c.featureDefs)
+	}
+}
+
+// 自由に書く特集：書いた順に部品を返す。公開していない神社・知らない部品・危ないリンクは出さない
+func TestArticleFeature(t *testing.T) {
+	db := openTestDB(t)
+	content := `{"type":"doc","content":[
+		{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"見出し"}]},
+		{"type":"paragraph","content":[{"type":"text","text":"一行目"},{"type":"hardBreak"},{"type":"text","text":"太字","marks":[{"type":"bold"}]},{"type":"text","text":"危ない","marks":[{"type":"link","attrs":{"href":"javascript:alert(1)"}}]},{"type":"text","text":"公式","marks":[{"type":"link","attrs":{"href":"https://example.com/"}}]}]},
+		{"type":"paragraph"},
+		{"type":"customBlock","attrs":{"id":"levels","config":{"items":[{"shrine_id":"1","difficulty":"2"},{"shrine_id":3,"difficulty":3}]}}},
+		{"type":"customBlock","attrs":{"id":"shrine","config":{"shrine_id":"1"}}},
+		{"type":"customBlock","attrs":{"id":"shrine","config":{"shrine_id":3}}},
+		{"type":"customBlock","attrs":{"id":"unknown","config":{}}},
+		{"type":"bulletList","content":[{"type":"listItem","content":[{"type":"paragraph","content":[{"type":"text","text":"A"}]},{"type":"bulletList","content":[{"type":"listItem","content":[{"type":"paragraph","content":[{"type":"text","text":"A-1"}]}]}]}]}]},
+		{"type":"customBlock","attrs":{"id":"photo","config":{"path":"photos/a.webp","caption":"参道","credit":null,"width":1600,"height":900}}}
+	]}`
+	if _, err := db.Exec("INSERT INTO features (id, slug, title, is_numbered, summary, `lead`, is_curated, is_article, content, conditions, sort_order, is_published) VALUES"+
+		" (11, 'tozan', '登山みたいに行く神社', 0, '概要', '前の導入文', 1, 1, ?, '{}', 4, 1), (12, 'broken', '本文が違う形', 0, '概要', '', 0, 1, '[1]', '{}', 5, 1)", content); err != nil {
+		t.Fatal(err)
+	}
+	useCatalog(t, db)
+	var got FeatureDetail
+	if err := json.NewDecoder(serve(newMux(""), http.MethodGet, "/api/features/tozan").Body).Decode(&got); err != nil {
+		t.Fatal(err)
+	}
+	types := []string{}
+	for _, b := range got.Article {
+		types = append(types, b.Type)
+	}
+	if strings.Join(types, ",") != "heading,paragraph,levels,shrine,list,photo" {
+		t.Fatalf("部品の並び: %v", types)
+	}
+	if got.Lead != "" || got.Sections != nil || got.ListQuery != "" || len(got.Items) != 1 || got.Items[0].ID != "atago" {
+		t.Errorf("特集: %+v", got)
+	}
+	if text := got.Article[1].Text; len(text) != 4 || text[0].Text != "一行目\n" || !text[1].Bold || text[2].Href != "" || text[3].Href != "https://example.com/" {
+		t.Errorf("文字の飾り: %+v", text)
+	}
+	if l := got.Article[2].Levels; len(l) != 1 || l[0].Difficulty != 2 {
+		t.Errorf("きつさの表は公開中の神社だけ: %+v", l)
+	}
+	if items := got.Article[4].Items; len(items) != 2 || items[1][0].Text != "A-1" {
+		t.Errorf("箇条書き: %+v", items)
+	}
+	if p := got.Article[5].Photo; p == nil || !strings.HasSuffix(p.URL, "/photos/a.webp") || !strings.Contains(p.Srcset, "-w960.webp 960w") || got.Image == nil || got.Image.URL != p.URL {
+		t.Errorf("写真: %+v", p)
+	}
+	if rec := serve(newMux(""), http.MethodGet, "/api/features/broken"); rec.Code != http.StatusOK {
+		t.Errorf("本文が読めなくても記事は返す: %d", rec.Code)
+	}
+}
+
+// 管理画面のマイグレーションより先にデプロイしても、手で選ぶ特集はこれまでどおり読める
+func TestLoadCatalogWithoutArticle(t *testing.T) {
+	db := openTestDB(t)
+	if _, err := db.Exec("ALTER TABLE features DROP COLUMN is_article, DROP COLUMN content; UPDATE features SET is_curated = 1, closing = '締め' WHERE slug = 'career'"); err != nil {
+		t.Fatal(err)
+	}
+	c, err := loadCatalog(context.Background(), db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(c.featureDefs) != 2 || !c.featureDefs[0].Curated || len(c.featureDefs[0].Closing) != 1 {
 		t.Errorf("features = %+v", c.featureDefs)
 	}
 }

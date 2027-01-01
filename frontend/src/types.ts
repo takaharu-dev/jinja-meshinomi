@@ -222,6 +222,25 @@ export type FeatureDetail = Feature & {
   sections?: FeatureSection[];
   closing?: string[];
   metaDescription?: string;
+  /** 自由に書く特集だけにある本文（backend/article.go） */
+  article?: ArticleBlock[];
+};
+
+/** 同じ飾りが続く文字。改行は "\n" */
+export type ArticleText = { text: string; bold?: boolean; href?: string };
+
+export type ArticleBlock = {
+  type: "heading" | "paragraph" | "list" | "quote" | "rule" | "photo" | "shrine" | "sake" | "levels";
+  /** heading：2 か 3 */
+  level?: number;
+  ordered?: boolean;
+  text?: ArticleText[];
+  /** list・quote：1項目・1段落ごと */
+  items?: ArticleText[][];
+  photo?: Photo;
+  shrine?: ShrineItem;
+  sake?: LocalSake;
+  levels?: { shrine: ShrineItem; difficulty: number }[];
 };
 
 // ---------- 参拝記録（backend/logs.go） ----------

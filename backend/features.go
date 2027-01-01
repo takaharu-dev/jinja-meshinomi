@@ -7,9 +7,10 @@ import (
 	"slices"
 )
 
-// 特集。並べ方は2つ。
+// 特集。書き方は3つ。
 //   - 条件で自動：条件（Query）に当てはまる神社を並べる
 //   - 手で選ぶ（Curated）：管理画面で選んだ神社（Sections）を、神社ごとの文章と一緒に並べる
+//   - 自由に書く（IsArticle）：管理画面のエディタで書いた本文（Article）を出す。article.go
 // 下の featureDefs は DB を使わないとき（ローカル・テスト）の仮置き。
 
 type featureDef struct {
@@ -24,8 +25,10 @@ type featureDef struct {
 	Curated         bool // 手で選ぶ特集
 	Sections        []featureSection
 	Closing         []string // 締めの文章（段落ごと）
-	MetaDescription string   // 検索結果に出す説明文。空なら導入文を使う
-	Photos          []Photo  // 先頭がメイン写真
+	IsArticle       bool     // 自由に書く特集
+	Article         []articleBlockDef
+	MetaDescription string  // 検索結果に出す説明文。空なら導入文を使う
+	Photos          []Photo // 先頭がメイン写真
 }
 
 // featureSection は手で選んだ神社1社と、その文章
@@ -64,6 +67,9 @@ var featureDefs = []featureDef{
 }
 
 func (d featureDef) items() []ShrineItem {
+	if d.IsArticle {
+		return d.articleShrines()
+	}
 	if d.Curated {
 		out := make([]ShrineItem, 0, len(d.Sections))
 		for _, s := range d.sections() {
@@ -99,6 +105,8 @@ func (d featureDef) summary() Feature {
 	f := Feature{ID: d.ID, Title: title, Summary: d.Summary}
 	if len(d.Photos) > 0 {
 		f.Image = &d.Photos[0]
+	} else if d.IsArticle {
+		f.Image = d.articleImage()
 	} else if sections := d.sections(); len(sections) > 0 {
 		// 特集の写真がなければ、先頭の神社の写真を使う
 		f.Image = sections[0].Shrine.Image
@@ -133,6 +141,9 @@ type FeatureDetail struct {
 	Sections        []FeatureSection `json:"sections,omitempty"`
 	Closing         []string         `json:"closing,omitempty"`
 	MetaDescription string           `json:"metaDescription,omitempty"`
+
+	// 自由に書く特集だけ
+	Article []ArticleBlock `json:"article,omitempty"`
 }
 
 func handleFeatures(w http.ResponseWriter, r *http.Request) {
@@ -156,7 +167,11 @@ func handleFeature(w http.ResponseWriter, r *http.Request) {
 
 		MetaDescription: d.MetaDescription,
 	}
-	if d.Curated {
+	if d.IsArticle {
+		detail.ListQuery = ""
+		detail.Lead = "" // 導入文も本文に書く。書き方を変える前の導入文が残っていても出さない
+		detail.Article = d.article()
+	} else if d.Curated {
 		detail.ListQuery = "" // 条件で選んでいないので、同じ条件の一覧はない
 		detail.Sections = d.sections()
 		detail.Closing = d.Closing
