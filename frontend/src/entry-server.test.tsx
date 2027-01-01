@@ -73,6 +73,29 @@ describe("render", () => {
       expect((await render("/features/tozan", ORIGIN)).html).not.toContain("きつさ");
     });
 
+    it("自由に書いた特集は、書いた順に本文を出し、見出しから目次を作る（#130）", async () => {
+      const text = (t: string) => [{ text: t }];
+      stub({
+        ...base, lead: "", article: [
+          { type: "paragraph", text: [{ text: "はじめに" }, { text: "太字", bold: true }, { text: "公式", href: "https://example.com/" }] },
+          { type: "heading", level: 2, text: text("見出しA") },
+          { type: "photo", photo: { url: "https://img.example.com/a.webp", alt: "参道", credit: "撮影者B" } },
+          { type: "shrine", shrine },
+          { type: "heading", level: 2, text: text("見出しB") },
+          { type: "levels", levels: [{ shrine, difficulty: 2 }] },
+          { type: "list", items: [text("項目")] },
+          { type: "sake", sake: { name: "霧筑波", brewery: "浦里酒造店", place: "茨城県つくば市", description: [] } },
+          { type: "future-block" },
+        ],
+      });
+      const page = await render("/features/tozan", ORIGIN);
+      expect(page.status).toBe(200);
+      for (const t of ["<strong>太字</strong>", 'href="https://example.com/"', '<a href="#s-1">見出しA</a>', '<h2 id="s-1">', "<figcaption>参道</figcaption>", 'href="/ibaraki/hitachi/oiwa"', "きつさ 3段階中2", "<li><span>項目</span></li>", "霧筑波", "撮影者A", "撮影者B"]) expect(page.html).toContain(t);
+      expect(page.html.indexOf("はじめに")).toBeLessThan(page.html.indexOf('aria-label="目次"'));
+      expect(page.html).not.toContain("紹介している神社");
+      expect(page.head).toContain("登山みたいに行く神社。概要");
+    });
+
     it("条件の特集は、これまでどおり神社の一覧を出す", async () => {
       stub({ ...base, listQuery: "worry=health" });
       const page = await render("/features/tozan", ORIGIN);

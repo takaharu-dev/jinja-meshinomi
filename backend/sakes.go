@@ -13,6 +13,7 @@ import (
 
 // localSakeDef は sakes の1行
 type localSakeDef struct {
+	ID          int64
 	Pref        string // 都道府県の slug
 	PrefLabel   string
 	Name        string
@@ -54,6 +55,16 @@ func (d localSakeDef) view() LocalSake {
 		v.Shrine = &SakeShrine{ID: s.ID, Path: s.Path(), Name: s.Name, Note: d.ShrineNote}
 	}
 	return v
+}
+
+// findLocalSake は sakes の id から地酒を引く（特集の地酒カードに使う）
+func findLocalSake(id int64) (LocalSake, bool) {
+	for _, d := range localSakeDefs {
+		if d.ID == id {
+			return d.view(), true
+		}
+	}
+	return LocalSake{}, false
 }
 
 // sakesOfPrefecture はその都道府県の地酒
@@ -141,6 +152,7 @@ func loadLocalSakes(ctx context.Context, db *sql.DB, photos map[int64][]Photo, s
 		if err := rows.Scan(&id, &d.Pref, &d.PrefLabel, &d.Name, &d.Brewery, &d.City, &description, &shrineID, &d.ShrineNote); err != nil {
 			return fmt.Errorf("scan: %w", err)
 		}
+		d.ID = id
 		d.Description = splitParagraphs(description)
 		d.Shrine = shrineSlugs[shrineID]
 		if ps := photos[id]; len(ps) > 0 {
