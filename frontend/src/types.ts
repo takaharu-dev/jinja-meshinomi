@@ -31,7 +31,13 @@ export type ShrineCard = {
   image?: Photo;
 };
 
-export type Feature = { id: string; title: string; summary: string };
+export type Feature = {
+  id: string;
+  title: string;
+  summary: string;
+  /** メイン写真。写真がまだなければない */
+  image?: Photo;
+};
 
 /** TOP の「エリアから探す」の都道府県1つ分（神社のある市区町村だけ）。path は都道府県の一覧ページ（#82） */
 export type AreaGroup = { name: string; path?: string; count?: number; areas: Option[] };
@@ -203,11 +209,19 @@ export type TimelineShrine = RelatedShrine & { year?: number; label: string; not
 export type StationGroup = { pref?: string; area: Option; stations: { name: string; count: number }[] };
 
 // ---------- 特集（backend/features.go） ----------
+/** 手で選ぶ特集の、神社1社分。difficulty はきつさ（1〜3） */
+export type FeatureSection = { shrine: ShrineItem; heading?: string; body: string[]; difficulty?: number };
+
 export type FeatureDetail = Feature & {
   lead: string;
+  /** 同じ条件で神社一覧を開くクエリ。手で選ぶ特集では空 */
   listQuery: string;
   items: ShrineItem[];
   others: Feature[];
+  /** 手で選ぶ特集だけにある。あれば items の一覧の代わりに、神社ごとの文章を出す */
+  sections?: FeatureSection[];
+  closing?: string[];
+  metaDescription?: string;
 };
 
 // ---------- 参拝記録（backend/logs.go） ----------

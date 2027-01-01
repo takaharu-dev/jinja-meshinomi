@@ -36,7 +36,7 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 | GET | `/api/deities/{slug}` | 祭神ページ（紹介・別名・神話・ご利益・神様の画像・祀っている神社の写真・神社の一覧・一緒に祀られていることが多い祭神）。なければ 404 |
 | GET | `/api/timeline/shrines` | 神社年表に出す神社（創建が入っている神社を古い順）。`year` は並べるための西暦で、神代・有史以前の神社にはない |
 | GET | `/api/features` | 特集の一覧 |
-| GET | `/api/features/{id}` | 特集の記事（導入文・対象の神社・ほかの特集）。存在しなければ 404 |
+| GET | `/api/features/{id}` | 特集の記事（導入文・対象の神社・ほかの特集）。手で選ぶ特集は、神社ごとの見出し・本文・きつさ `sections` と締めの文章 `closing` も返す。存在しなければ 404 |
 | GET | `/api/logs` | 参拝記録の一覧（新しい順） |
 | GET | `/api/logs/{id}` | 参拝記録の記事（本文・写真・参拝した神社・寄ったお店・ほかの記録）。存在しなければ 404 |
 | GET | `/api/shrines/{id}` | 神社の詳細（情報・くくり・祭神・参拝後のお店・地酒・産地の地酒 `localSakes`（ゆかりのあるものが先）・アクセス・緯度経度 `location`（管理画面で入れた神社だけ）・関連する神社）。存在しなければ 404 |
@@ -59,7 +59,7 @@ make dev    # 開発用：Go と Vite を同時に起動 → http://localhost:51
 | `/shindan` | 神社診断。3つの質問（悩み → 地方 → 都道府県）に答えると神社を3社出す。答えはクエリで持つ（例：`/shindan?worry=career&region=kanto&pref=tokyo`）。質問と選び方は `frontend/src/shindan.ts`。Instagram から来た人専用で、サイト内からはリンクしない。検索結果にも出さない（noindex, nofollow・sitemap に載せない）。GA4 には、結果が出たとき `shindan_complete`（悩み）、結果から神社を開いたとき `shindan_open_shrine`（神社の ID）を送る（`frontend/src/analytics.ts`） |
 | `/lp/plan` | 参拝プラン作成（3,000円）の LP。Instagram と神社診断の結果から来る。申し込みは Square の決済リンクへ。検索結果には出さない（noindex）。受付の開始・終了、決済リンクは `frontend/src/plan.ts`。GA4 には、申し込みボタンを押したとき `plan_apply_click`（`top` / `price`）、診断の結果から開いたとき `shindan_open_plan`（悩み）を送る |
 | `/features` | 特集の一覧 |
-| `/features/:id` | 特集の記事（例：`/features/career`） |
+| `/features/:id` | 特集の記事（例：`/features/career`）。管理画面で「手で選ぶ」にした特集は、神社ごとの文章を並べた記事になる |
 | `/logs` | 参拝記録の一覧 |
 | `/logs/:id` | 参拝記録の記事（例：`/logs/2026-10-24-hie`） |
 | `/about` | このサイトについて |

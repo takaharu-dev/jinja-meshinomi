@@ -352,10 +352,10 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 	// 写真（神社・参拝記録・祭神）。photoable_type は管理画面の morph map の短い名前。
 	// 出典の列（credit・license・source_url）と幅・高さの列（width・height）は後から足したので、
 	// まだない DB ではそれなしで読む
-	photosBy := map[string]map[int64][]Photo{"shrine": {}, "visit_log": {}, "deity": {}, "sake": {}}
+	photosBy := map[string]map[int64][]Photo{"shrine": {}, "visit_log": {}, "deity": {}, "sake": {}, "feature": {}}
 	const photoQuery = `
 		SELECT photoable_type, photoable_id, path, COALESCE(caption, ''), %s, %s FROM photos
-		WHERE photoable_type IN ('shrine', 'visit_log', 'deity', 'sake')
+		WHERE photoable_type IN ('shrine', 'visit_log', 'deity', 'sake', 'feature')
 		ORDER BY sort_order, id`
 	const creditCols, sizeCols = "COALESCE(credit, ''), COALESCE(license, ''), COALESCE(source_url, '')", "COALESCE(width, 0), COALESCE(height, 0)"
 	photoRows, err := db.QueryContext(ctx, fmt.Sprintf(photoQuery, creditCols, sizeCols))
@@ -415,24 +415,8 @@ func loadCatalog(ctx context.Context, db *sql.DB) (*catalog, error) {
 
 	// 特集（並び順の先頭が TOP のメイン特集）
 	// lead は TiDB・MySQL 8 の予約語（ウィンドウ関数 LEAD）なので、バッククォートで囲む
-	featureRows, err := db.QueryContext(ctx, featureQuery)
+	c.featureDefs, err = loadFeatures(ctx, db, photosBy["feature"], shrineSlugs)
 	if err != nil {
-		return nil, fmt.Errorf("features: %w", err)
-	}
-	if err := scanAll(featureRows, func() error {
-		var d featureDef
-		var cond []byte
-		if err := featureRows.Scan(&d.ID, &d.Title, &d.Numbered, &d.Summary, &d.Lead, &cond); err != nil {
-			return err
-		}
-		q, err := parseConditions(cond)
-		if err != nil {
-			return fmt.Errorf("feature %s: %w", d.ID, err)
-		}
-		d.Query = q
-		c.featureDefs = append(c.featureDefs, d)
-		return nil
-	}); err != nil {
 		return nil, fmt.Errorf("features: %w", err)
 	}
 
@@ -737,14 +721,87 @@ func scanAll(rows *sql.Rows, each func() error) error {
 	return rows.Err()
 }
 
-// featureQuery は公開中の特集を並び順に読む。lead は予約語なので囲む（MariaDB では予約語ではないので、テストでは気づけない）
-const featureQuery = "SELECT slug, title, is_numbered, summary, `lead`, conditions FROM features " +
+// featureQuery は公開中の特集を並び順に読む（%s は後から足した列）。lead は予約語なので囲む（MariaDB では予約語ではないので、テストでは気づけない）
+const featureQuery = "SELECT id, slug, title, is_numbered, summary, `lead`, conditions, %s FROM features " +
 	"WHERE is_published ORDER BY sort_order, id"
+
+// loadFeatures は公開中の特集と、手で選ぶ特集（is_curated）に並べる神社を読む。
+// 手で選ぶための列とテーブルは後から足したので、まだない DB（管理画面のマイグレーション前）では条件の特集だけで続ける
+func loadFeatures(ctx context.Context, db *sql.DB, photos map[int64][]Photo, shrineSlugs map[int64]string) ([]featureDef, error) {
+	rows, err := db.QueryContext(ctx, fmt.Sprintf(featureQuery, "is_curated, COALESCE(closing, ''), COALESCE(meta_description, '')"))
+	if isUnknownColumn(err) {
+		log.Printf("catalog: 手で選ぶ特集の列がまだないので、条件の特集だけを読む: %v", err)
+		rows, err = db.QueryContext(ctx, fmt.Sprintf(featureQuery, "0, '', ''"))
+	}
+	if err != nil {
+		return nil, err
+	}
+	defs := []featureDef{}
+	index := map[int64]int{}
+	if err := scanAll(rows, func() error {
+		var id int64
+		var d featureDef
+		var cond []byte
+		var closing string
+		if err := rows.Scan(&id, &d.ID, &d.Title, &d.Numbered, &d.Summary, &d.Lead, &cond, &d.Curated, &closing, &d.MetaDescription); err != nil {
+			return err
+		}
+		q, err := parseConditions(cond)
+		if err != nil {
+			return fmt.Errorf("feature %s: %w", d.ID, err)
+		}
+		d.Query = q
+		d.Closing = splitParagraphs(closing)
+		for _, p := range photos[id] {
+			if p.Alt == "" {
+				p.Alt = d.Title
+			}
+			d.Photos = append(d.Photos, p)
+		}
+		index[id] = len(defs)
+		defs = append(defs, d)
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+
+	sectionRows, err := db.QueryContext(ctx, `
+		SELECT feature_id, shrine_id, COALESCE(heading, ''), COALESCE(body, ''), COALESCE(difficulty, 0)
+		FROM feature_shrine ORDER BY feature_id, sort_order, id`)
+	if isMissingTable(err) {
+		log.Printf("catalog: feature_shrine がまだないので、手で選ぶ特集なしで読む: %v", err)
+		return defs, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("feature_shrine: %w", err)
+	}
+	if err := scanAll(sectionRows, func() error {
+		var featureID, shrineID int64
+		var s featureSection
+		var body string
+		if err := sectionRows.Scan(&featureID, &shrineID, &s.Heading, &body, &s.Difficulty); err != nil {
+			return err
+		}
+		i, ok := index[featureID]
+		slug, published := shrineSlugs[shrineID]
+		if !ok || !published {
+			return nil
+		}
+		s.Shrine = slug
+		s.Body = splitParagraphs(body)
+		defs[i].Sections = append(defs[i].Sections, s)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("feature_shrine: %w", err)
+	}
+	return defs, nil
+}
 
 // parseConditions は features.conditions（worry・area・q は文字列、k は配列）を /api/shrines と同じ検索条件にする
 func parseConditions(b []byte) (url.Values, error) {
 	q := url.Values{}
-	if len(b) == 0 {
+	// PHP は空の条件を [] と書き出すことがある。1つの特集のために全体の読み直しを失敗させない
+	if t := strings.TrimSpace(string(b)); t == "" || t == "[]" {
 		return q, nil
 	}
 	var m map[string]any

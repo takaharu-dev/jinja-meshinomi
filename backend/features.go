@@ -7,8 +7,10 @@ import (
 	"slices"
 )
 
-// 特集。条件（Query）に当てはまる神社を自動で並べる。
-// 導入文などの文章は仮置き。
+// 特集。並べ方は2つ。
+//   - 条件で自動：条件（Query）に当てはまる神社を並べる
+//   - 手で選ぶ（Curated）：管理画面で選んだ神社（Sections）を、神社ごとの文章と一緒に並べる
+// 下の featureDefs は DB を使わないとき（ローカル・テスト）の仮置き。
 
 type featureDef struct {
 	ID       string
@@ -18,6 +20,20 @@ type featureDef struct {
 	Lead     string
 	Query    url.Values // /api/shrines と同じ条件
 	Unlisted bool       // true にすると sitemap.xml に載せない（未完成のページ用）
+
+	Curated         bool // 手で選ぶ特集
+	Sections        []featureSection
+	Closing         []string // 締めの文章（段落ごと）
+	MetaDescription string   // 検索結果に出す説明文。空なら導入文を使う
+	Photos          []Photo  // 先頭がメイン写真
+}
+
+// featureSection は手で選んだ神社1社と、その文章
+type featureSection struct {
+	Shrine     string // 神社の ID
+	Heading    string
+	Body       []string
+	Difficulty int // きつさ（1〜3）。0 なら出さない
 }
 
 var featureDefs = []featureDef{
@@ -48,7 +64,31 @@ var featureDefs = []featureDef{
 }
 
 func (d featureDef) items() []ShrineItem {
+	if d.Curated {
+		out := make([]ShrineItem, 0, len(d.Sections))
+		for _, s := range d.sections() {
+			out = append(out, s.Shrine)
+		}
+		return out
+	}
 	return buildShrineList(parseListQuery(d.Query)).Items
+}
+
+// sections は手で選んだ神社のうち、公開中のものを並べた順に返す
+func (d featureDef) sections() []FeatureSection {
+	out := []FeatureSection{}
+	for _, s := range d.Sections {
+		shrine, ok := findShrine(s.Shrine)
+		if !ok {
+			continue
+		}
+		body := s.Body
+		if body == nil {
+			body = []string{}
+		}
+		out = append(out, FeatureSection{Shrine: shrine.item(), Heading: s.Heading, Body: body, Difficulty: s.Difficulty})
+	}
+	return out
 }
 
 func (d featureDef) summary() Feature {
@@ -56,7 +96,14 @@ func (d featureDef) summary() Feature {
 	if d.Numbered {
 		title = fmt.Sprintf(d.Title, len(d.items()))
 	}
-	return Feature{ID: d.ID, Title: title, Summary: d.Summary}
+	f := Feature{ID: d.ID, Title: title, Summary: d.Summary}
+	if len(d.Photos) > 0 {
+		f.Image = &d.Photos[0]
+	} else if sections := d.sections(); len(sections) > 0 {
+		// 特集の写真がなければ、先頭の神社の写真を使う
+		f.Image = sections[0].Shrine.Image
+	}
+	return f
 }
 
 func featureSummaries(defs []featureDef) []Feature {
@@ -67,12 +114,25 @@ func featureSummaries(defs []featureDef) []Feature {
 	return out
 }
 
+// FeatureSection は手で選ぶ特集の、神社1社分
+type FeatureSection struct {
+	Shrine     ShrineItem `json:"shrine"`
+	Heading    string     `json:"heading,omitempty"`
+	Body       []string   `json:"body"`
+	Difficulty int        `json:"difficulty,omitempty"` // きつさ（1〜3）
+}
+
 type FeatureDetail struct {
 	Feature
 	Lead      string       `json:"lead"`
 	ListQuery string       `json:"listQuery"` // 一覧ページで同じ条件を開くためのクエリ
 	Items     []ShrineItem `json:"items"`
 	Others    []Feature    `json:"others"`
+
+	// 手で選ぶ特集だけ
+	Sections        []FeatureSection `json:"sections,omitempty"`
+	Closing         []string         `json:"closing,omitempty"`
+	MetaDescription string           `json:"metaDescription,omitempty"`
 }
 
 func handleFeatures(w http.ResponseWriter, r *http.Request) {
@@ -87,11 +147,19 @@ func handleFeature(w http.ResponseWriter, r *http.Request) {
 	}
 	d := featureDefs[i]
 	others := slices.Delete(slices.Clone(featureDefs), i, i+1)
-	writeJSON(w, http.StatusOK, FeatureDetail{
+	detail := FeatureDetail{
 		Feature:   d.summary(),
 		Lead:      d.Lead,
 		ListQuery: d.Query.Encode(),
 		Items:     d.items(),
 		Others:    featureSummaries(others),
-	})
+
+		MetaDescription: d.MetaDescription,
+	}
+	if d.Curated {
+		detail.ListQuery = "" // 条件で選んでいないので、同じ条件の一覧はない
+		detail.Sections = d.sections()
+		detail.Closing = d.Closing
+	}
+	writeJSON(w, http.StatusOK, detail)
 }

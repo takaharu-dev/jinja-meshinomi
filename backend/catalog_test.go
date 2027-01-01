@@ -696,3 +696,47 @@ func TestCleanAfterVisit(t *testing.T) {
 		}
 	}
 }
+
+// 手で選ぶ特集：選んだ順に公開中の神社だけを、文章と一緒に返す
+func TestCuratedFeature(t *testing.T) {
+	db := openTestDB(t)
+	if _, err := db.Exec("INSERT INTO features (id, slug, title, is_numbered, summary, `lead`, is_curated, closing, meta_description, conditions, sort_order, is_published) VALUES" + `
+		(10, 'tozan', '登山みたいに行く神社%d選', 1, '概要', '導入文', 1, '締め1\n\n締め2', '説明文', '[]', 4, 1);
+		INSERT INTO feature_shrine (feature_id, shrine_id, heading, body, difficulty, sort_order) VALUES
+		(10, 1, '86段から', '一段落目\n\n二段落目', 1, 2), (10, 2, NULL, NULL, NULL, 1), (10, 3, '非公開の神社', '-', 3, 0);`); err != nil {
+		t.Fatal(err)
+	}
+	useCatalog(t, db)
+	rec := serve(newMux(""), http.MethodGet, "/api/features/tozan")
+	var got FeatureDetail
+	if err := json.NewDecoder(rec.Body).Decode(&got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Title != "登山みたいに行く神社2選" || got.MetaDescription != "説明文" || got.ListQuery != "" || len(got.Closing) != 2 || len(got.Items) != 2 {
+		t.Errorf("特集: %+v", got)
+	}
+	if len(got.Sections) != 2 || got.Sections[0].Shrine.ID != "hie" || got.Sections[1].Shrine.ID != "atago" {
+		t.Fatalf("選んだ順に、公開中の神社だけ: %+v", got.Sections)
+	}
+	if s := got.Sections[1]; s.Heading != "86段から" || len(s.Body) != 2 || s.Difficulty != 1 {
+		t.Errorf("神社ごとの文章: %+v", s)
+	}
+	if body := serve(newMux(""), http.MethodGet, "/api/sitemap.xml").Body.String(); !strings.Contains(body, "/features/tozan<") {
+		t.Error("sitemap に載る")
+	}
+}
+
+// 管理画面のマイグレーションより先にデプロイしても、条件の特集はこれまでどおり読める
+func TestLoadCatalogWithoutCuration(t *testing.T) {
+	db := openTestDB(t)
+	if _, err := db.Exec("DROP TABLE feature_shrine; ALTER TABLE features DROP COLUMN is_curated, DROP COLUMN closing, DROP COLUMN meta_description"); err != nil {
+		t.Fatal(err)
+	}
+	c, err := loadCatalog(context.Background(), db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(c.featureDefs) != 2 || c.featureDefs[0].Query.Get("worry") != "career" || c.featureDefs[0].Curated {
+		t.Errorf("features = %+v", c.featureDefs)
+	}
+}

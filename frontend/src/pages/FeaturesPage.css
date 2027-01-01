@@ -84,6 +84,96 @@
   font-size: 15px;
   line-height: 2;
 }
+.flead p {
+  margin: 0;
+  white-space: pre-line;
+}
+.flead p + p {
+  margin-top: 1.2em;
+}
+
+/* 手で選ぶ特集：きつさの比較と、神社ごとの文章 */
+.fstars {
+  color: var(--shu);
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+.flevels {
+  max-width: 760px;
+}
+.flevels ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.flevels li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 16px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.flevels a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.flevels small {
+  font-size: 13px;
+  color: var(--sub);
+}
+.fshrine {
+  max-width: 760px;
+  margin-top: 48px;
+  scroll-margin-top: 80px;
+}
+.fshrine__h {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 16px;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.5;
+}
+.fshrine__h small {
+  font-size: 15px;
+  color: var(--shu);
+}
+/* 見出しを書いていないときは、神社名を大きく出す */
+.fshrine__h small:only-child {
+  font-size: 22px;
+  color: inherit;
+}
+.fshrine__photo {
+  aspect-ratio: 3 / 2;
+  border-radius: 6px;
+}
+.fshrine > p {
+  margin: 1.2em 0 0;
+  font-size: 15px;
+  line-height: 2;
+  white-space: pre-line;
+}
+.fshrine__info {
+  display: grid;
+  gap: 6px;
+  margin: 20px 0;
+  padding: 14px 16px;
+  background: var(--cream);
+  font-size: 14px;
+}
+.fshrine__info div {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr);
+}
+.fshrine__info dt {
+  font-weight: 700;
+}
+.fshrine__info dd {
+  margin: 0;
+}
 
 .fsec {
   margin: 0;
@@ -161,6 +251,26 @@
   }
   .fsec {
     font-size: 16px;
+  }
+  .flevels li {
+    gap: 10px;
+    font-size: 14px;
+  }
+  .fshrine {
+    margin-top: 40px;
+  }
+  .fshrine__h,
+  .fshrine__h small:only-child {
+    font-size: 19px;
+  }
+  .fshrine__h small {
+    font-size: 14px;
+  }
+  .fshrine > p {
+    font-size: 14px;
+  }
+  .fshrine .btn {
+    width: 100%;
   }
   .fitems li::before {
     top: 20px;
