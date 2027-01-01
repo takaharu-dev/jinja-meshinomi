@@ -20,6 +20,7 @@ type Feature struct {
 	ID      string `json:"id"`
 	Title   string `json:"title"`
 	Summary string `json:"summary"`
+	Image   *Photo `json:"image,omitempty"` // メイン写真（写真がなければ出さない）
 }
 
 // AreaGroup は TOP の「エリアから探す」の都道府県1つ分（神社のある市区町村だけ）

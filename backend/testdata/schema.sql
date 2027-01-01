@@ -117,10 +117,24 @@ CREATE TABLE features (
   is_numbered TINYINT(1) NOT NULL DEFAULT 0,
   summary VARCHAR(255) NOT NULL,
   `lead` TEXT NOT NULL,
+  is_curated TINYINT(1) NOT NULL DEFAULT 0,
+  closing TEXT NULL,
+  meta_description VARCHAR(255) NULL,
   conditions JSON NOT NULL,
   sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
   is_published TINYINT(1) NOT NULL DEFAULT 0,
   created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL
+);
+CREATE TABLE feature_shrine (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  feature_id BIGINT UNSIGNED NOT NULL,
+  shrine_id BIGINT UNSIGNED NOT NULL,
+  heading VARCHAR(255) NULL,
+  body TEXT NULL,
+  difficulty TINYINT UNSIGNED NULL,
+  sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
+  UNIQUE (feature_id, shrine_id)
 );
 CREATE TABLE visit_logs (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

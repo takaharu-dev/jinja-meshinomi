@@ -54,6 +54,33 @@ describe("render", () => {
     await expect(render("/tokyo/minato/hie", ORIGIN)).rejects.toThrow("リダイレクトされた（301）");
   });
 
+  describe("特集の記事（#128）", () => {
+    const shrine = { id: "oiwa", path: "/ibaraki/hitachi/oiwa", name: "御岩神社", worry: { slug: "health", label: "健康" }, area: { slug: "hitachi", label: "日立市" }, stations: "", access: "バス停から徒歩1分", benefit: "", catch: "", afterVisit: "", goshuin: false, image: { url: "https://img.example.com/oiwa.webp", alt: "御岩神社", credit: "撮影者A", license: "CC BY 4.0" } };
+    const base = { id: "tozan", title: "登山みたいに行く神社", summary: "概要", lead: "一段落目\n\n二段落目", listQuery: "", items: [shrine], others: [] };
+    const stub = (body: object) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status: 200 })));
+
+    it("手で選ぶ特集は、神社ごとの見出し・文章・きつさ・締めを HTML に入れる", async () => {
+      stub({ ...base, metaDescription: "説明文", sections: [{ shrine, heading: "自然界の中へ", body: ["絶妙に暗い。"], difficulty: 2 }], closing: ["帰りの一杯まで。"] });
+      const page = await render("/features/tozan", ORIGIN);
+      expect(page.status).toBe(200);
+      for (const text of ["<p>一段落目</p><p>二段落目</p>", "自然界の中へ", "絶妙に暗い。", "きつさで選ぶ", "きつさ 3段階中2", "帰りの一杯まで。", "撮影者A", 'href="/ibaraki/hitachi/oiwa"']) expect(page.html).toContain(text);
+      expect(page.html).not.toContain("この条件で神社一覧を見る");
+      expect(page.head).toContain('<meta name="description" content="説明文" />');
+    });
+
+    it("きつさを入れていなければ、比べる表は出さない", async () => {
+      stub({ ...base, sections: [{ shrine, body: [] }] });
+      expect((await render("/features/tozan", ORIGIN)).html).not.toContain("きつさ");
+    });
+
+    it("条件の特集は、これまでどおり神社の一覧を出す", async () => {
+      stub({ ...base, listQuery: "worry=health" });
+      const page = await render("/features/tozan", ORIGIN);
+      expect(page.html).toContain("紹介している神社");
+      expect(page.html).toContain("この条件で神社一覧を見る");
+    });
+  });
+
   describe("悩み別・エリア別の一覧ページ（#68）", () => {
     const list = (worry?: string, area?: string) => ({
       total: 1, q: "", station: "", sort: "new",

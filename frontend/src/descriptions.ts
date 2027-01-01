@@ -89,9 +89,9 @@ export function featuresDescription(features: Feature[]): string {
   return `${LEADS.features}${titles(features.map((f) => f.title))}`;
 }
 
-/** 特集：特集のリード文（なければ概要） */
+/** 特集：管理画面で入れた説明文（なければ特集のリード文、それもなければ概要） */
 export function featureDescription(f: FeatureDetail): string {
-  return f.lead || `${f.title}。${f.summary}`;
+  return f.metaDescription || f.lead || `${f.title}。${f.summary}`;
 }
 
 /** 参拝記録一覧：リード文＋「記録のタイトル」（日付） */

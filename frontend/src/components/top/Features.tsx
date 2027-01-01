@@ -9,7 +9,7 @@ export default function Features({ main, subs }: { main: Feature; subs: Feature[
       <SectionHead id="feature-h" title="特集" more="特集一覧" to="/features" />
       <div className="tb-feat">
         <Link className="tb-fbig" to={`/features/${main.id}`}>
-          <Placeholder label="特集のメイン写真" />
+          <Placeholder label="特集のメイン写真" photo={main.image} />
           <div className="tb-fcap">
             <small>FEATURE</small>
             <b>{main.title}</b>
@@ -19,7 +19,7 @@ export default function Features({ main, subs }: { main: Feature; subs: Feature[
         <div className="tb-fsmall">
           {subs.map((f) => (
             <Link key={f.id} to={`/features/${f.id}`}>
-              <Placeholder />
+              <Placeholder photo={f.image} />
               <span>
                 <b>{f.title}</b>
                 <small>{f.summary}</small>
