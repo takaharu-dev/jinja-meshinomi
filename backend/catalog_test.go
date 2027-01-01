@@ -141,7 +141,9 @@ INSERT INTO photos (photoable_type, photoable_id, path, caption, sort_order) VAL
   ('shrine', 1, 'photos/atago-2.jpg', NULL, 2),
   ('shrine', 1, 'photos/atago-1.jpg', '出世の石段', 1),
   ('visit_log', 1, 'photos/hie-log.jpg', '赤坂の夜', 1),
-  ('shop', 1, 'photos/shop.jpg', 'お店', 1);
+  ('shop', 1, 'photos/shop-2.jpg', '店の外観', 2),
+  ('shop', 1, 'photos/shop.jpg', '鴨せいろ', 1),
+  ('shop', 2, 'photos/akasaka.jpg', NULL, 1);
 INSERT INTO photos (photoable_type, photoable_id, path, width, height, caption, credit, license, source_url, sort_order) VALUES
   ('deity', 1, 'photos/homusubi.webp', NULL, NULL, NULL, '生成AIで作成', NULL, NULL, 1),
   ('shrine', 1, 'photos/atago-3.webp', 1600, 1200, '愛宕神社の社殿', 'Example Author', 'CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:Atago.jpg', 3);
@@ -209,6 +211,8 @@ func TestLoadCatalogFromDB(t *testing.T) {
 	}
 	if len(atago.Shops) != 1 || atago.Shops[0].Distance != "徒歩3分" || atago.Shops[0].Recommend != "鴨せいろと日本酒" {
 		t.Errorf("お店: %+v", atago.Shops)
+	} else if img := atago.Shops[0].Image; img == nil || *img != (Photo{URL: "https://img.example.test/photos/shop.jpg", Alt: "鴨せいろ"}) {
+		t.Errorf("お店の写真は並び順の先頭の1枚: %+v", img)
 	}
 	if atago.Sake == nil || !atago.Sake.HasOmiki || atago.Sake.Brand != "澤乃井" {
 		t.Errorf("地酒: %+v", atago.Sake)
@@ -256,6 +260,11 @@ func TestLoadCatalogFromDB(t *testing.T) {
 	if l.Shrine != "hie" || l.Date != "2026-10-24" || len(l.Body) != 2 || l.Shop.Name != "赤坂酒場" || l.Shop.Distance != "徒歩5分" || len(l.Photos) != 1 {
 		t.Errorf("参拝記録: %+v", l)
 	}
+	// 説明のない写真は店名を alt にする
+	if l.Shop.Image == nil || l.Shop.Image.URL != "https://img.example.test/photos/akasaka.jpg" || l.Shop.Image.Alt != "赤坂酒場" {
+		t.Errorf("参拝記録のお店の写真: %+v", l.Shop.Image)
+	}
+
 }
 
 func TestAPIFromDB(t *testing.T) {

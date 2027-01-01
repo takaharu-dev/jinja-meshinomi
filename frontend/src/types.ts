@@ -98,7 +98,7 @@ export type ShrineListResponse = {
 // ---------- 詳細（backend/shrine_detail.go） ----------
 export type InfoRow = { label: string; value: string };
 
-export type Shop = { name: string; genre: string; distance: string; budget: string; recommend: string };
+export type Shop = { name: string; genre: string; distance: string; budget: string; recommend: string; image?: Photo | null };
 
 export type RelatedShrine = { id: string; path: string; name: string; area: string; image?: Photo | null };
 

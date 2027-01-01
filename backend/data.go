@@ -107,6 +107,7 @@ type Shop struct {
 	Distance  string `json:"distance"`
 	Budget    string `json:"budget"`
 	Recommend string `json:"recommend"`
+	Image     *Photo `json:"image,omitempty"` // お店の写真（先頭の1枚）。未登録なら出さない
 }
 
 // Photo は写真の URL と説明（img の alt）
